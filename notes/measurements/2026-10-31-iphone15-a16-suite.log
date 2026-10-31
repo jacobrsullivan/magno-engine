@@ -1,0 +1,341 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+Metal 4.0 - Forward Mobile - Using Device #0: Apple - Apple A16 GPU (Apple8)
+
+ERROR: Mouse is not supported by this display server.
+   at: mouse_get_position (servers/display/display_server.cpp:536)
+
+================================================================
+[suite] MagnetoCore device suite — 10 entries
+================================================================
+[suite] platform   : iOS
+[suite] model      : iPhone15,4
+[suite] engine     : 4.7.2-stable (official)
+[suite] physics    : Jolt Physics  @ 60 Hz
+[suite] renderer   : mobile
+[suite] processors : 6
+[suite] NOTE: p95 numbers are only comparable to the budget when the device
+[suite]       has thermally soaked. The suite's own runtime provides some of
+[suite]       that load, but it is NOT the 20-minute soak PERF-1..5 specify.
+
+================================================================
+[suite] >>> 0a.3 — static clump — PERF-3/4, includes a 20 s thermal soak
+================================================================
+[0a.3] static clump: 32-body compound + 40 free cubes
+[0a.3] engine=4.7.2-stable (official)  physics_engine=Jolt Physics
+[0a.3] measuring p95 after 20 s thermal soak (PERF-3, PERF-4)
+[0a.3] RESULT: physics step p50 0.836 ms | p95 0.893 ms over 600 samples
+[0a.3] rigid-body solver budget is 5.0 ms; WITHIN BUDGET
+[0a.3] rigid bodies: 41 (1 compound of 32 shapes + 40 free) | AWAKE: 41/41
+[0a.3] monitor PHYSICS_3D_ACTIVE_OBJECTS reports 0 (unreliable under Jolt)
+[suite] <<< 0a.3 reported and completed in 30.0 s
+[suite] --- 0a.3 torn down, advancing
+
+================================================================
+[suite] >>> 0d — vertical slice — Phase 0 exit criterion 1, 40 cubes, 3600 steps
+================================================================
+ERROR: [MagnetoField] parameter sheet failed to load: cannot open '../magnetoforce/params/default.params'
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _run_one (res://scripts/device_suite.gd:186)
+       [1] _run_suite (res://scripts/device_suite.gd:137)
+       [2] _run_one (res://scripts/device_suite.gd:219)
+[MagnetoField] core owns 1 shape(s) before absorption
+[MagnetoField] core body: Core
+[0d] vertical slice: 40 ferro cubes, 0.30 m, slam-in from range
+[0d] attach_mode=Compound
+[0d] engine=4.7.2-stable (official) physics=Jolt Physics
+[0d][HUD] t=10.0s  phys  1.34 ms  MagnetoForce  81.0 us  bodies=40  latched=40  strength=0.72  pol=+1
+[0d][HUD] t=20.0s  phys  1.36 ms  MagnetoForce  68.0 us  bodies=40  latched=40  strength=0.99  pol=-1
+[0d][HUD] t=30.0s  phys  1.26 ms  MagnetoForce  63.0 us  bodies=40  latched=40  strength=0.54  pol=+1
+[0d][HUD] t=40.0s  phys  1.31 ms  MagnetoForce  66.0 us  bodies=40  latched=40  strength=0.40  pol=+1
+[0d][HUD] t=50.0s  phys  1.34 ms  MagnetoForce  88.0 us  bodies=40  latched=40  strength=0.89  pol=-1
+[0d][HUD] t=60.0s  phys  1.26 ms  MagnetoForce  46.0 us  bodies=40  latched=40  strength=0.88  pol=+1
+
+[0d] ===== PHASE 0 EXIT CRITERION 1 =====
+[0d] 40 ferro cubes, slam-in, 3600 steps (60 s)
+[0d] physics step   p50  1.34 ms | p95  2.10 ms   (budget 5.0 ms)
+[0d] MagnetoForce   p50  66.0 us | p95  94.0 us   (budget 1000 us)
+[0d] --- PR-5 ---
+[0d] 5a NaN/inf events        : 0   (bound 0)
+[0d] 5b SETTLED penetration   : 0   (bound 0)
+[0d] 5c transient overlap     : 40% of half-extent   (bound 50%)
+[0d] 5d velocity spikes       : 0   (worst 9.0 m/s, bound 60)
+[0d] 5e clamp activation      : 3.2%   (bound: a few %)
+[0d] latched 40/40  latch events=40  break events=0  assembly mass=80.0 kg
+[0d] attach_mode=Compound  our bookkeeping=40  GODOT core shape count=41
+[0d] PR-5: PASS | performance: WITHIN BUDGET
+[0d] criterion 1: PASS (iOS)
+[0d] NOT the gate — PERF-1 requires the pinned device, post-thermal-soak.
+[suite] <<< 0d reported and completed in 59.9 s
+[suite] --- 0d torn down, advancing
+
+================================================================
+[suite] >>> 0c.3 — PR-5 soak — 48 bodies, max field, 3600 steps
+================================================================
+ERROR: [MagnetoField] parameter sheet failed to load: cannot open '../magnetoforce/params/default.params'
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _run_one (res://scripts/device_suite.gd:186)
+       [1] _run_suite (res://scripts/device_suite.gd:137)
+       [2] _run_one (res://scripts/device_suite.gd:219)
+[MagnetoField] core owns 1 shape(s) before absorption
+[MagnetoField] core body: Core
+[0c.3] PR-5 soak: 48 bodies, 3600 steps (60 s), max strength
+[0c.3] engine=4.7.2-stable (official) physics=Jolt Physics
+[0c.3] --- PR-5 soak result (3600 steps, 6 polarity flips) ---
+[0c.3] NaN/inf events        : 0
+[0c.3] penetration events    : 7  (worst 0.0515 m, allowed 0.0200)
+[0c.3]   of which arrival transient (first 10 s): 7 | settled: 0
+[0c.3]   worst overlap = 34% of half-extent (PR-5 5c bound: 33%)
+[0c.3] velocity spike events : 0  (worst 10.11 m/s, allowed 60.0)
+[0c.3] ticks with clamp active: 84 / 3600 (2.3%)
+[0c.3] latching=true  latched now=48/48  latch events=48  break events=0
+[0c.3] latched mass=96.0 kg (ATT-4)
+[0c.3] PASS (desktop; NOT the on-device PR-5 result)
+[suite] <<< 0c.3 reported and completed in 59.9 s
+[suite] --- 0c.3 torn down, advancing
+
+================================================================
+[suite] >>> P1 — phase 1 playable — build / heavier / reverse / throw
+================================================================
+ERROR: [MagnetoField] parameter sheet failed to load: cannot open '../magnetoforce/params/default.params'
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _run_one (res://scripts/device_suite.gd:186)
+       [1] _run_suite (res://scripts/device_suite.gd:137)
+       [2] _run_one (res://scripts/device_suite.gd:219)
+[MagnetoField] core owns 1 shape(s) before absorption
+[MagnetoField] core body: Core
+[P1] core is a dynamic RigidBody3D, base mass 20.0 kg
+[P1] spawning 16 ferro + 8 permanent magnets
+[P1] BUILD  latched 21/24  core mass 20.0 -> 62.0 kg
+[P1] HEFT   assembly 62.0 kg (expected ~62.0)  inertia=(0.0, 0.0, 0.0)
+[P1] REVERSE polarity -> -1, core driven to 5 m/s
+[P1] REVERSE ferro avg speed 0.00 m/s (must stay low, MAT-4)
+[P1] THROW  field collapsed; breaks before=0
+[P1] THROW  break events=21  bodies clear of core=24/24
+
+[P1] ===== PHASE 1 EXIT CRITERION =====
+[P1] build a clump      : peak latched 21/24
+[P1] feels heavier      : 20.0 -> 62.0 kg (ATT-4)
+[P1] reverse polarity   : ferro avg 0.00 m/s, no fling (MAT-4)
+[P1] throw it           : 21 breaks, 24/24 still moving >1 m/s (PR-7)
+[P1] RESULT: PASS (iOS)
+[suite] <<< P1 reported and completed in 16.0 s
+[suite] --- P1 torn down, advancing
+
+================================================================
+[suite] >>> P2 — phase 2 modules — material classes, 600 steps
+================================================================
+ERROR: [MagnetoField] parameter sheet failed to load: cannot open '../magnetoforce/params/default.params'
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _run_one (res://scripts/device_suite.gd:186)
+       [1] _run_suite (res://scripts/device_suite.gd:137)
+       [2] _run_one (res://scripts/device_suite.gd:219)
+[MagnetoField] core owns 1 shape(s) before absorption
+[MagnetoField] core body: Core
+[P2] three modules + 11 emitter-capable modules, emitter cap = 8
+
+[P2] ===== PHASE 2 EXIT CRITERION =====
+[P2] after 10 s, distance travelled toward the core:
+[P2]   iron plate  (ferro)       +1.81 m   latched=true
+[P2]   copper ring (conductive)  +0.00 m
+[P2]   bar magnet  (aligned)     +1.67 m
+[P2]   bar magnet  (opposed)    -36.56 m
+[P2] emitter budget: active=8 culled=3 (cap 8, 11 modules tagged)
+[P2] latched=13  core mass=49.0 kg
+[P2] RESULT: PASS (iOS)
+[suite] <<< P2 reported and completed in 10.0 s
+[suite] --- P2 torn down, advancing
+
+================================================================
+[suite] >>> P3 — phase 3 verbs — pulse / AC reversals
+================================================================
+ERROR: [MagnetoField] parameter sheet failed to load: cannot open '../magnetoforce/params/default.params'
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _run_one (res://scripts/device_suite.gd:186)
+       [1] _run_suite (res://scripts/device_suite.gd:137)
+       [2] _run_one (res://scripts/device_suite.gd:219)
+[MagnetoField] core owns 1 shape(s) before absorption
+[MagnetoField] core body: Core
+[P3] DC baseline -> pulse (throw) -> AC (spin-up), ac cap 4.0 Hz
+[P3] DC     moment 100.0
+[P3] PULSE  peak 300.0 (3.00x DC), settled back to 104.6
+[P3] AC     field reversals in 2 s at 4 Hz: 15 (expect ~16)
+[P3] AC     magnet velocity reversals: 16 (driven, not settled)
+
+[P3] ===== PHASE 3 VERBS =====
+[P3] throw   (pulse): peak 3.00x DC, decays back
+[P3] spin-up (AC)   : 15 field reversals, magnet driven 16 times
+[P3] RESULT: PASS (iOS)
+[suite] <<< P3 reported and completed in 5.0 s
+[suite] --- P3 torn down, advancing
+
+================================================================
+[suite] >>> PERF-8 n=8 — cube_count sweep 8
+================================================================
+[suite] override: cube_count = 8
+ERROR: [MagnetoField] parameter sheet failed to load: cannot open '../magnetoforce/params/default.params'
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _run_one (res://scripts/device_suite.gd:186)
+       [1] _run_suite (res://scripts/device_suite.gd:137)
+       [2] _run_one (res://scripts/device_suite.gd:219)
+[MagnetoField] core owns 1 shape(s) before absorption
+[MagnetoField] core body: Core
+[0d] vertical slice: 8 ferro cubes, 0.30 m, slam-in from range
+[0d] attach_mode=Compound
+[0d] engine=4.7.2-stable (official) physics=Jolt Physics
+[0d][HUD] t=10.0s  phys  0.62 ms  MagnetoForce  20.0 us  bodies=8  latched=8  strength=0.72  pol=+1
+[0d][HUD] t=20.0s  phys  0.68 ms  MagnetoForce  19.0 us  bodies=8  latched=8  strength=0.99  pol=-1
+[0d][HUD] t=30.0s  phys  0.70 ms  MagnetoForce  17.0 us  bodies=8  latched=8  strength=0.54  pol=+1
+[0d][HUD] t=40.0s  phys  0.65 ms  MagnetoForce  19.0 us  bodies=8  latched=8  strength=0.40  pol=+1
+[0d][HUD] t=50.0s  phys  0.64 ms  MagnetoForce  15.0 us  bodies=8  latched=8  strength=0.89  pol=-1
+[0d][HUD] t=60.0s  phys  0.65 ms  MagnetoForce  21.0 us  bodies=8  latched=8  strength=0.88  pol=+1
+
+[0d] ===== PHASE 0 EXIT CRITERION 1 =====
+[0d] 8 ferro cubes, slam-in, 3600 steps (60 s)
+[0d] physics step   p50  0.65 ms | p95  1.10 ms   (budget 5.0 ms)
+[0d] MagnetoForce   p50  19.0 us | p95  23.0 us   (budget 1000 us)
+[0d] --- PR-5 ---
+[0d] 5a NaN/inf events        : 0   (bound 0)
+[0d] 5b SETTLED penetration   : 0   (bound 0)
+[0d] 5c transient overlap     : 29% of half-extent   (bound 50%)
+[0d] 5d velocity spikes       : 0   (worst 9.1 m/s, bound 60)
+[0d] 5e clamp activation      : 2.0%   (bound: a few %)
+[0d] latched 8/8  latch events=8  break events=0  assembly mass=16.0 kg
+[0d] attach_mode=Compound  our bookkeeping=8  GODOT core shape count=9
+[0d] PR-5: PASS | performance: WITHIN BUDGET
+[0d] criterion 1: PASS (iOS)
+[0d] NOT the gate — PERF-1 requires the pinned device, post-thermal-soak.
+[suite] <<< PERF-8 n=8 reported and completed in 59.9 s
+[suite] --- PERF-8 n=8 torn down, advancing
+
+================================================================
+[suite] >>> PERF-8 n=16 — cube_count sweep 16
+================================================================
+[suite] override: cube_count = 16
+ERROR: [MagnetoField] parameter sheet failed to load: cannot open '../magnetoforce/params/default.params'
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _run_one (res://scripts/device_suite.gd:186)
+       [1] _run_suite (res://scripts/device_suite.gd:137)
+       [2] _run_one (res://scripts/device_suite.gd:219)
+[MagnetoField] core owns 1 shape(s) before absorption
+[MagnetoField] core body: Core
+[0d] vertical slice: 16 ferro cubes, 0.30 m, slam-in from range
+[0d] attach_mode=Compound
+[0d] engine=4.7.2-stable (official) physics=Jolt Physics
+[0d][HUD] t=10.0s  phys  0.85 ms  MagnetoForce  55.0 us  bodies=16  latched=16  strength=0.72  pol=+1
+[0d][HUD] t=20.0s  phys  0.79 ms  MagnetoForce  28.0 us  bodies=16  latched=16  strength=0.99  pol=-1
+[0d][HUD] t=30.0s  phys  0.77 ms  MagnetoForce  24.0 us  bodies=16  latched=16  strength=0.54  pol=+1
+[0d][HUD] t=40.0s  phys  0.84 ms  MagnetoForce   6.0 us  bodies=16  latched=16  strength=0.40  pol=+1
+[0d][HUD] t=50.0s  phys  0.91 ms  MagnetoForce  33.0 us  bodies=16  latched=16  strength=0.89  pol=-1
+[0d][HUD] t=60.0s  phys  0.71 ms  MagnetoForce  31.0 us  bodies=16  latched=16  strength=0.88  pol=+1
+
+[0d] ===== PHASE 0 EXIT CRITERION 1 =====
+[0d] 16 ferro cubes, slam-in, 3600 steps (60 s)
+[0d] physics step   p50  0.80 ms | p95  1.33 ms   (budget 5.0 ms)
+[0d] MagnetoForce   p50  30.0 us | p95  36.0 us   (budget 1000 us)
+[0d] --- PR-5 ---
+[0d] 5a NaN/inf events        : 0   (bound 0)
+[0d] 5b SETTLED penetration   : 0   (bound 0)
+[0d] 5c transient overlap     : 29% of half-extent   (bound 50%)
+[0d] 5d velocity spikes       : 0   (worst 9.1 m/s, bound 60)
+[0d] 5e clamp activation      : 2.6%   (bound: a few %)
+[0d] latched 16/16  latch events=16  break events=0  assembly mass=32.0 kg
+[0d] attach_mode=Compound  our bookkeeping=16  GODOT core shape count=17
+[0d] PR-5: PASS | performance: WITHIN BUDGET
+[0d] criterion 1: PASS (iOS)
+[0d] NOT the gate — PERF-1 requires the pinned device, post-thermal-soak.
+[suite] <<< PERF-8 n=16 reported and completed in 59.9 s
+[suite] --- PERF-8 n=16 torn down, advancing
+
+================================================================
+[suite] >>> PERF-8 n=32 — cube_count sweep 32
+================================================================
+[suite] override: cube_count = 32
+ERROR: [MagnetoField] parameter sheet failed to load: cannot open '../magnetoforce/params/default.params'
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _run_one (res://scripts/device_suite.gd:186)
+       [1] _run_suite (res://scripts/device_suite.gd:137)
+       [2] _run_one (res://scripts/device_suite.gd:219)
+[MagnetoField] core owns 1 shape(s) before absorption
+[MagnetoField] core body: Core
+[0d] vertical slice: 32 ferro cubes, 0.30 m, slam-in from range
+[0d] attach_mode=Compound
+[0d] engine=4.7.2-stable (official) physics=Jolt Physics
+[0d][HUD] t=10.0s  phys  1.21 ms  MagnetoForce  54.0 us  bodies=32  latched=32  strength=0.72  pol=+1
+[0d][HUD] t=20.0s  phys  1.15 ms  MagnetoForce  55.0 us  bodies=32  latched=32  strength=0.99  pol=-1
+[0d][HUD] t=30.0s  phys  1.23 ms  MagnetoForce  52.0 us  bodies=32  latched=32  strength=0.54  pol=+1
+[0d][HUD] t=40.0s  phys  1.17 ms  MagnetoForce  60.0 us  bodies=32  latched=32  strength=0.40  pol=+1
+[0d][HUD] t=50.0s  phys  1.17 ms  MagnetoForce  52.0 us  bodies=32  latched=32  strength=0.89  pol=-1
+[0d][HUD] t=60.0s  phys  1.17 ms  MagnetoForce  43.0 us  bodies=32  latched=32  strength=0.88  pol=+1
+
+[0d] ===== PHASE 0 EXIT CRITERION 1 =====
+[0d] 32 ferro cubes, slam-in, 3600 steps (60 s)
+[0d] physics step   p50  1.17 ms | p95  1.67 ms   (budget 5.0 ms)
+[0d] MagnetoForce   p50  55.0 us | p95  80.0 us   (budget 1000 us)
+[0d] --- PR-5 ---
+[0d] 5a NaN/inf events        : 0   (bound 0)
+[0d] 5b SETTLED penetration   : 0   (bound 0)
+[0d] 5c transient overlap     : 42% of half-extent   (bound 50%)
+[0d] 5d velocity spikes       : 0   (worst 9.0 m/s, bound 60)
+[0d] 5e clamp activation      : 3.3%   (bound: a few %)
+[0d] latched 32/32  latch events=32  break events=0  assembly mass=64.0 kg
+[0d] attach_mode=Compound  our bookkeeping=32  GODOT core shape count=33
+[0d] PR-5: PASS | performance: WITHIN BUDGET
+[0d] criterion 1: PASS (iOS)
+[0d] NOT the gate — PERF-1 requires the pinned device, post-thermal-soak.
+[suite] <<< PERF-8 n=32 reported and completed in 59.9 s
+[suite] --- PERF-8 n=32 torn down, advancing
+
+================================================================
+[suite] >>> PERF-8 n=64 — cube_count sweep 64
+================================================================
+[suite] override: cube_count = 64
+ERROR: [MagnetoField] parameter sheet failed to load: cannot open '../magnetoforce/params/default.params'
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _run_one (res://scripts/device_suite.gd:186)
+       [1] _run_suite (res://scripts/device_suite.gd:137)
+       [2] _run_one (res://scripts/device_suite.gd:219)
+[MagnetoField] core owns 1 shape(s) before absorption
+[MagnetoField] core body: Core
+[0d] vertical slice: 64 ferro cubes, 0.30 m, slam-in from range
+[0d] attach_mode=Compound
+[0d] engine=4.7.2-stable (official) physics=Jolt Physics
+[0d][HUD] t=10.0s  phys  1.75 ms  MagnetoForce 119.0 us  bodies=64  latched=64  strength=0.72  pol=+1
+[0d][HUD] t=20.0s  phys  1.84 ms  MagnetoForce 103.0 us  bodies=64  latched=64  strength=0.99  pol=-1
+[0d][HUD] t=30.0s  phys  1.86 ms  MagnetoForce  97.0 us  bodies=64  latched=64  strength=0.54  pol=+1
+[0d][HUD] t=40.0s  phys  1.70 ms  MagnetoForce  96.0 us  bodies=64  latched=64  strength=0.40  pol=+1
+[0d][HUD] t=50.0s  phys  1.78 ms  MagnetoForce  75.0 us  bodies=64  latched=64  strength=0.89  pol=-1
+[0d][HUD] t=60.0s  phys  1.72 ms  MagnetoForce 108.0 us  bodies=64  latched=64  strength=0.88  pol=+1
+
+[0d] ===== PHASE 0 EXIT CRITERION 1 =====
+[0d] 64 ferro cubes, slam-in, 3600 steps (60 s)
+[0d] physics step   p50  1.81 ms | p95  2.73 ms   (budget 5.0 ms)
+[0d] MagnetoForce   p50 102.0 us | p95 134.0 us   (budget 1000 us)
+[0d] --- PR-5 ---
+[0d] 5a NaN/inf events        : 0   (bound 0)
+[0d] 5b SETTLED penetration   : 0   (bound 0)
+[0d] 5c transient overlap     : 38% of half-extent   (bound 50%)
+[0d] 5d velocity spikes       : 0   (worst 8.9 m/s, bound 60)
+[0d] 5e clamp activation      : 3.3%   (bound: a few %)
+[0d] latched 64/64  latch events=64  break events=0  assembly mass=128.0 kg
+[0d] attach_mode=Compound  our bookkeeping=64  GODOT core shape count=65
+[0d] PR-5: PASS | performance: WITHIN BUDGET
+[0d] criterion 1: PASS (iOS)
+[0d] NOT the gate — PERF-1 requires the pinned device, post-thermal-soak.
+[suite] <<< PERF-8 n=64 reported and completed in 59.9 s
+[suite] --- PERF-8 n=64 torn down, advancing
+
+================================================================
+[suite] COMPLETE — 420.8 s total
+================================================================
+[suite] completed : 10  0a.3, 0d, 0c.3, P1, P2, P3, PERF-8 n=8, PERF-8 n=16, PERF-8 n=32, PERF-8 n=64
+[suite] truncated : 0
+[suite] log: user://logs/magno.log

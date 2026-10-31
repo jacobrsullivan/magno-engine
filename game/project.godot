@@ -1,0 +1,49 @@
+; Godot 4.x project — MagnetoCore host (docs/architecture.md Layer 1).
+; Physics backend must be Jolt (Layer 2). Verify in Project Settings after first open:
+;   physics/3d/physics_engine = "Jolt Physics"
+
+config_version=5
+
+[application]
+config/name="MagnetoCore"
+config/features=PackedStringArray("4.7", "Forward Plus")
+config/icon="res://icon.png"
+; The device suite walks every scene in one launch, because each iOS rebuild needs a
+; human to sign it in the Xcode GUI (activity_log I-51, I-61). For a single scene on
+; desktop, point this at that scene directly.
+;
+; Currently the PERF-11 thermal soak, which runs ALONE on purpose. The suite has already
+; passed on a release build (I-72); what is missing is 20 minutes of sustained load. The
+; soak must start from a COLD device or its first bucket is already warm and the
+; cold->hot drift ratio - the thing the 20 minutes exists to show - measures nothing.
+; Running the 420 s suite first would pre-heat it. Swap back to device_suite.tscn for a
+; functional pass.
+run/main_scene="res://scenes/thermal_soak.tscn"
+
+[physics]
+common/physics_ticks_per_second=60
+3d/physics_engine="Jolt Physics"
+
+[display]
+
+; A 20-minute run must not be interrupted by the display sleeping and iOS suspending the
+; app mid-measurement. Godot defaults this to true, but the default is not written down
+; anywhere in this project, and this session has twice been bitten by relying on an
+; unstated default. State it (PERF-11).
+window/energy_saving/keep_screen_on=true
+
+[rendering]
+renderer/rendering_method="mobile"
+textures/vram_compression/import_etc2_astc=true
+
+[debug]
+
+; On device there is no console to read. Godot's print() goes to stdout, which an iOS
+; app does not have attached to anything readable: `devicectl --console` produced not
+; one line of app output across two runs, not even the engine's startup banner, and
+; idevicesyslog cannot see stdout at all because it reads Apple's unified log. So the
+; run writes its own log file, which can be pulled off the device with
+; `devicectl device copy from` and needs no console plumbing to work (I-58).
+file_logging/enable_file_logging=true
+file_logging/log_path="user://logs/magno.log"
+file_logging/max_log_files=5

@@ -1,0 +1,21 @@
+[configuration]
+entry_symbol = "magnetoforce_library_init"
+compatibility_minimum = "4.5"
+
+; Comments here MUST use ';'. Godot's ConfigFile treats '#' as a syntax error and
+; silently drops the rest of the section, so a '#' comment in [libraries] makes the
+; iOS library invisible and the export ships without it (activity_log I-45).
+;
+; iOS links statically - there is no dylib loading on device. Two further rules:
+;   1. The path must be a static .xcframework, NOT the bare .a that SCons emits.
+;      Godot's iOS exporter only copies and links an .xcframework; pointed at a .a it
+;      exports with exit code 0 and ships an app with NO MagnetoForce in it (I-43).
+;      SConstruct wraps the .a automatically - see its ios branch.
+;   2. Do NOT add an arch suffix to the key. "ios.debug.arm64" fails to match and
+;      Godot warns `No "arm64" library found`. Plain "ios.debug" is what matches (I-44).
+
+[libraries]
+macos.debug = "res://addons/magnetoforce/bin/libmagnetoforce.macos.template_debug.universal.dylib"
+macos.release = "res://addons/magnetoforce/bin/libmagnetoforce.macos.template_release.universal.dylib"
+ios.debug = "res://addons/magnetoforce/bin/libmagnetoforce.ios.template_debug.xcframework"
+ios.release = "res://addons/magnetoforce/bin/libmagnetoforce.ios.template_release.xcframework"

@@ -1,0 +1,177 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+Metal 4.0 - Forward Mobile - Using Device #0: Apple - Apple A16 GPU (Apple8)
+
+ERROR: Mouse is not supported by this display server.
+   at: mouse_get_position (servers/display/display_server.cpp:536)
+
+================================================================
+[soak] PERF-11 thermal soak — 64 bodies, 20 x 60 s = 20.0 min
+================================================================
+[soak] platform=iOS model=iPhone15,4 engine=4.7.2-stable (official)
+[soak] physics=Jolt Physics  tick=60 Hz
+[soak] VERDICT comes from the LAST bucket (post-throttle, PERF-3).
+[soak] Earlier buckets are the thermal curve, not the gate.
+[MagnetoField] params loaded: res://addons/magnetoforce/default.params
+[MagnetoField] core owns 1 shape(s) before absorption
+[MagnetoField] core body: Core
+[0d] vertical slice: 64 ferro cubes, 0.30 m, slam-in from range
+[0d] attach_mode=Compound
+[0d] engine=4.7.2-stable (official) physics=Jolt Physics
+[soak] 64 bodies, can_sleep=false (PERF-13), starting.
+[0d][HUD] t=10.0s  phys  2.23 ms  MagnetoForce 232.0 us  bodies=64  latched=64  strength=0.72  pol=+1
+[0d][HUD] t=20.0s  phys  2.10 ms  MagnetoForce 195.0 us  bodies=64  latched=64  strength=0.99  pol=-1
+[0d][HUD] t=30.0s  phys  2.00 ms  MagnetoForce 194.0 us  bodies=64  latched=64  strength=0.54  pol=+1
+[0d][HUD] t=40.0s  phys  1.97 ms  MagnetoForce 198.0 us  bodies=64  latched=64  strength=0.40  pol=+1
+[0d][HUD] t=50.0s  phys  2.05 ms  MagnetoForce 189.0 us  bodies=64  latched=64  strength=0.89  pol=-1
+[soak] t=  60 s | phys p50  2.05 p95  2.74 max   3.09 ms | over 0/3600 | MF p50 197.0 p95 229.0 us
+[0d][HUD] t=60.0s  phys  2.13 ms  MagnetoForce 202.0 us  bodies=64  latched=64  strength=0.88  pol=+1
+[0d][HUD] t=70.0s  phys  2.03 ms  MagnetoForce 211.0 us  bodies=64  latched=64  strength=0.40  pol=+1
+[0d][HUD] t=80.0s  phys  2.03 ms  MagnetoForce 191.0 us  bodies=64  latched=64  strength=0.55  pol=-1
+[0d][HUD] t=90.0s  phys  2.02 ms  MagnetoForce 206.0 us  bodies=64  latched=64  strength=0.99  pol=+1
+[0d][HUD] t=100.0s  phys  2.05 ms  MagnetoForce 237.0 us  bodies=64  latched=64  strength=0.71  pol=+1
+[0d][HUD] t=110.0s  phys  1.95 ms  MagnetoForce 199.0 us  bodies=64  latched=64  strength=0.35  pol=-1
+[soak] t= 120 s | phys p50  2.04 p95  2.22 max   2.29 ms | over 0/3600 | MF p50 197.0 p95 219.0 us
+[0d][HUD] t=120.0s  phys  2.05 ms  MagnetoForce 198.0 us  bodies=64  latched=64  strength=0.73  pol=+1
+[0d][HUD] t=130.0s  phys  2.03 ms  MagnetoForce 186.0 us  bodies=64  latched=64  strength=0.98  pol=+1
+[0d][HUD] t=140.0s  phys  2.00 ms  MagnetoForce 195.0 us  bodies=64  latched=64  strength=0.53  pol=-1
+[0d][HUD] t=150.0s  phys  2.06 ms  MagnetoForce 185.0 us  bodies=64  latched=64  strength=0.41  pol=+1
+[0d][HUD] t=160.0s  phys  2.07 ms  MagnetoForce 202.0 us  bodies=64  latched=64  strength=0.90  pol=+1
+[0d][HUD] t=170.0s  phys  2.02 ms  MagnetoForce 207.0 us  bodies=64  latched=64  strength=0.87  pol=-1
+[soak] t= 180 s | phys p50  2.03 p95  2.12 max   4.64 ms | over 0/3600 | MF p50 195.0 p95 214.0 us
+[0d][HUD] t=180.0s  phys  2.03 ms  MagnetoForce 195.0 us  bodies=64  latched=64  strength=0.39  pol=+1
+[0d][HUD] t=190.0s  phys  2.16 ms  MagnetoForce  84.0 us  bodies=64  latched=64  strength=0.56  pol=+1
+[0d][HUD] t=200.0s  phys  2.15 ms  MagnetoForce 182.0 us  bodies=64  latched=64  strength=0.99  pol=-1
+[0d][HUD] t=210.0s  phys  2.02 ms  MagnetoForce 196.0 us  bodies=64  latched=64  strength=0.70  pol=+1
+[0d][HUD] t=220.0s  phys  2.06 ms  MagnetoForce 196.0 us  bodies=64  latched=64  strength=0.35  pol=+1
+[0d][HUD] t=230.0s  phys  1.97 ms  MagnetoForce 198.0 us  bodies=64  latched=64  strength=0.74  pol=-1
+[soak] t= 240 s | phys p50  2.06 p95  2.26 max   4.68 ms | over 0/3600 | MF p50 196.0 p95 219.0 us
+[0d][HUD] t=240.0s  phys  2.02 ms  MagnetoForce 195.0 us  bodies=64  latched=64  strength=0.98  pol=+1
+[0d][HUD] t=250.0s  phys  1.99 ms  MagnetoForce 196.0 us  bodies=64  latched=64  strength=0.52  pol=+1
+[0d][HUD] t=260.0s  phys  2.02 ms  MagnetoForce 199.0 us  bodies=64  latched=64  strength=0.42  pol=-1
+[0d][HUD] t=270.0s  phys  1.98 ms  MagnetoForce 208.0 us  bodies=64  latched=64  strength=0.91  pol=+1
+[0d][HUD] t=280.0s  phys  2.30 ms  MagnetoForce 194.0 us  bodies=64  latched=64  strength=0.86  pol=+1
+[0d][HUD] t=290.0s  phys  2.03 ms  MagnetoForce 201.0 us  bodies=64  latched=64  strength=0.39  pol=-1
+[soak] t= 300 s | phys p50  2.06 p95  2.21 max   4.44 ms | over 0/3600 | MF p50 196.0 p95 214.0 us
+[0d][HUD] t=300.0s  phys  1.97 ms  MagnetoForce 186.0 us  bodies=64  latched=64  strength=0.57  pol=+1
+[0d][HUD] t=310.0s  phys  2.15 ms  MagnetoForce 190.0 us  bodies=64  latched=64  strength=0.99  pol=+1
+[0d][HUD] t=320.0s  phys  1.92 ms  MagnetoForce  83.0 us  bodies=64  latched=64  strength=0.69  pol=-1
+[0d][HUD] t=330.0s  phys  1.99 ms  MagnetoForce 192.0 us  bodies=64  latched=64  strength=0.35  pol=+1
+[0d][HUD] t=340.0s  phys  2.11 ms  MagnetoForce 207.0 us  bodies=64  latched=64  strength=0.76  pol=+1
+[0d][HUD] t=350.0s  phys  2.16 ms  MagnetoForce 196.0 us  bodies=64  latched=64  strength=0.97  pol=-1
+[soak] t= 360 s | phys p50  2.06 p95  2.20 max   4.50 ms | over 0/3600 | MF p50 196.0 p95 219.0 us
+[0d][HUD] t=360.0s  phys  2.14 ms  MagnetoForce 196.0 us  bodies=64  latched=64  strength=0.51  pol=+1
+[0d][HUD] t=370.0s  phys  2.14 ms  MagnetoForce 196.0 us  bodies=64  latched=64  strength=0.42  pol=+1
+[0d][HUD] t=380.0s  phys  2.05 ms  MagnetoForce 203.0 us  bodies=64  latched=64  strength=0.92  pol=-1
+[0d][HUD] t=390.0s  phys  1.99 ms  MagnetoForce 196.0 us  bodies=64  latched=64  strength=0.86  pol=+1
+[0d][HUD] t=400.0s  phys  2.03 ms  MagnetoForce 183.0 us  bodies=64  latched=64  strength=0.38  pol=+1
+[0d][HUD] t=410.0s  phys  2.06 ms  MagnetoForce  89.0 us  bodies=64  latched=64  strength=0.58  pol=-1
+[soak] t= 420 s | phys p50  2.07 p95  2.22 max   4.82 ms | over 0/3600 | MF p50 194.0 p95 221.0 us
+[0d][HUD] t=420.0s  phys  2.19 ms  MagnetoForce 201.0 us  bodies=64  latched=64  strength=1.00  pol=+1
+[0d][HUD] t=430.0s  phys  2.09 ms  MagnetoForce 189.0 us  bodies=64  latched=64  strength=0.68  pol=+1
+[0d][HUD] t=440.0s  phys  2.14 ms  MagnetoForce 206.0 us  bodies=64  latched=64  strength=0.35  pol=-1
+[0d][HUD] t=450.0s  phys  2.01 ms  MagnetoForce 210.0 us  bodies=64  latched=64  strength=0.77  pol=+1
+[0d][HUD] t=460.0s  phys  2.05 ms  MagnetoForce 201.0 us  bodies=64  latched=64  strength=0.97  pol=+1
+[0d][HUD] t=470.0s  phys  2.13 ms  MagnetoForce 200.0 us  bodies=64  latched=64  strength=0.50  pol=-1
+[soak] t= 480 s | phys p50  2.06 p95  2.36 max   4.58 ms | over 0/3600 | MF p50 197.0 p95 221.0 us
+[0d][HUD] t=480.0s  phys  2.16 ms  MagnetoForce 202.0 us  bodies=64  latched=64  strength=0.43  pol=+1
+[0d][HUD] t=490.0s  phys  2.11 ms  MagnetoForce 198.0 us  bodies=64  latched=64  strength=0.92  pol=+1
+[0d][HUD] t=500.0s  phys  2.14 ms  MagnetoForce 201.0 us  bodies=64  latched=64  strength=0.85  pol=-1
+[0d][HUD] t=510.0s  phys  2.09 ms  MagnetoForce 198.0 us  bodies=64  latched=64  strength=0.38  pol=+1
+[0d][HUD] t=520.0s  phys  2.17 ms  MagnetoForce 194.0 us  bodies=64  latched=64  strength=0.59  pol=+1
+[0d][HUD] t=530.0s  phys  2.09 ms  MagnetoForce 193.0 us  bodies=64  latched=64  strength=1.00  pol=-1
+[soak] t= 540 s | phys p50  2.06 p95  2.21 max   4.45 ms | over 0/3600 | MF p50 195.0 p95 218.0 us
+[0d][HUD] t=540.0s  phys  2.01 ms  MagnetoForce  92.0 us  bodies=64  latched=64  strength=0.66  pol=+1
+[0d][HUD] t=550.0s  phys  2.12 ms  MagnetoForce 195.0 us  bodies=64  latched=64  strength=0.36  pol=+1
+[0d][HUD] t=560.0s  phys  2.11 ms  MagnetoForce 200.0 us  bodies=64  latched=64  strength=0.78  pol=-1
+[0d][HUD] t=570.0s  phys  2.12 ms  MagnetoForce 262.0 us  bodies=64  latched=64  strength=0.96  pol=+1
+[0d][HUD] t=580.0s  phys  2.24 ms  MagnetoForce 153.0 us  bodies=64  latched=64  strength=0.49  pol=+1
+[0d][HUD] t=590.0s  phys  2.13 ms  MagnetoForce 233.0 us  bodies=64  latched=64  strength=0.44  pol=-1
+[soak] t= 600 s | phys p50  2.10 p95  2.23 max   3.75 ms | over 0/3600 | MF p50 195.0 p95 218.0 us
+[0d][HUD] t=600.0s  phys  1.95 ms  MagnetoForce 123.0 us  bodies=64  latched=64  strength=0.93  pol=+1
+[0d][HUD] t=610.0s  phys  2.04 ms  MagnetoForce 199.0 us  bodies=64  latched=64  strength=0.84  pol=+1
+[0d][HUD] t=620.0s  phys  2.10 ms  MagnetoForce 240.0 us  bodies=64  latched=64  strength=0.37  pol=-1
+[0d][HUD] t=630.0s  phys  1.96 ms  MagnetoForce 154.0 us  bodies=64  latched=64  strength=0.60  pol=+1
+[0d][HUD] t=640.0s  phys  2.08 ms  MagnetoForce 189.0 us  bodies=64  latched=64  strength=1.00  pol=+1
+[0d][HUD] t=650.0s  phys  2.03 ms  MagnetoForce 199.0 us  bodies=64  latched=64  strength=0.65  pol=-1
+[soak] t= 660 s | phys p50  2.07 p95  2.20 max   3.79 ms | over 0/3600 | MF p50 196.0 p95 223.0 us
+[0d][HUD] t=660.0s  phys  2.06 ms  MagnetoForce 199.0 us  bodies=64  latched=64  strength=0.36  pol=+1
+[0d][HUD] t=670.0s  phys  2.12 ms  MagnetoForce 144.0 us  bodies=64  latched=64  strength=0.79  pol=+1
+[0d][HUD] t=680.0s  phys  2.12 ms  MagnetoForce 195.0 us  bodies=64  latched=64  strength=0.96  pol=-1
+[0d][HUD] t=690.0s  phys  2.09 ms  MagnetoForce 253.0 us  bodies=64  latched=64  strength=0.48  pol=+1
+[0d][HUD] t=700.0s  phys  2.05 ms  MagnetoForce 199.0 us  bodies=64  latched=64  strength=0.45  pol=+1
+[0d][HUD] t=710.0s  phys  2.03 ms  MagnetoForce 196.0 us  bodies=64  latched=64  strength=0.94  pol=-1
+[soak] t= 720 s | phys p50  2.07 p95  2.21 max   4.54 ms | over 0/3600 | MF p50 196.0 p95 221.0 us
+[0d][HUD] t=720.0s  phys  2.06 ms  MagnetoForce 101.0 us  bodies=64  latched=64  strength=0.83  pol=+1
+[0d][HUD] t=730.0s  phys  2.11 ms  MagnetoForce 196.0 us  bodies=64  latched=64  strength=0.37  pol=+1
+[0d][HUD] t=740.0s  phys  2.14 ms  MagnetoForce 198.0 us  bodies=64  latched=64  strength=0.61  pol=-1
+[0d][HUD] t=750.0s  phys  2.19 ms  MagnetoForce 187.0 us  bodies=64  latched=64  strength=1.00  pol=+1
+[0d][HUD] t=760.0s  phys  2.15 ms  MagnetoForce 186.0 us  bodies=64  latched=64  strength=0.64  pol=+1
+[0d][HUD] t=770.0s  phys  2.10 ms  MagnetoForce 196.0 us  bodies=64  latched=64  strength=0.36  pol=-1
+[soak] t= 780 s | phys p50  2.09 p95  2.22 max   4.71 ms | over 0/3600 | MF p50 196.0 p95 224.0 us
+[0d][HUD] t=780.0s  phys  2.04 ms  MagnetoForce 180.0 us  bodies=64  latched=64  strength=0.80  pol=+1
+[0d][HUD] t=790.0s  phys  2.10 ms  MagnetoForce 189.0 us  bodies=64  latched=64  strength=0.95  pol=+1
+[0d][HUD] t=800.0s  phys  2.03 ms  MagnetoForce 196.0 us  bodies=64  latched=64  strength=0.47  pol=-1
+[0d][HUD] t=810.0s  phys  2.16 ms  MagnetoForce 199.0 us  bodies=64  latched=64  strength=0.46  pol=+1
+[0d][HUD] t=820.0s  phys  2.11 ms  MagnetoForce 192.0 us  bodies=64  latched=64  strength=0.94  pol=+1
+[0d][HUD] t=830.0s  phys  2.02 ms  MagnetoForce 188.0 us  bodies=64  latched=64  strength=0.82  pol=-1
+[soak] t= 840 s | phys p50  2.07 p95  2.25 max   4.54 ms | over 0/3600 | MF p50 197.0 p95 225.0 us
+[0d][HUD] t=840.0s  phys  2.04 ms  MagnetoForce 202.0 us  bodies=64  latched=64  strength=0.36  pol=+1
+[0d][HUD] t=850.0s  phys  2.06 ms  MagnetoForce 200.0 us  bodies=64  latched=64  strength=0.62  pol=+1
+[0d][HUD] t=860.0s  phys  2.12 ms  MagnetoForce 199.0 us  bodies=64  latched=64  strength=1.00  pol=-1
+[0d][HUD] t=870.0s  phys  2.00 ms  MagnetoForce 183.0 us  bodies=64  latched=64  strength=0.63  pol=+1
+[0d][HUD] t=880.0s  phys  2.11 ms  MagnetoForce 203.0 us  bodies=64  latched=64  strength=0.36  pol=+1
+[0d][HUD] t=890.0s  phys  2.14 ms  MagnetoForce 190.0 us  bodies=64  latched=64  strength=0.81  pol=-1
+[soak] t= 900 s | phys p50  2.08 p95  2.32 max   4.45 ms | over 0/3600 | MF p50 196.0 p95 219.0 us
+[0d][HUD] t=900.0s  phys  2.10 ms  MagnetoForce 240.0 us  bodies=64  latched=64  strength=0.95  pol=+1
+[0d][HUD] t=910.0s  phys  2.04 ms  MagnetoForce 196.0 us  bodies=64  latched=64  strength=0.46  pol=+1
+[0d][HUD] t=920.0s  phys  2.02 ms  MagnetoForce 245.0 us  bodies=64  latched=64  strength=0.46  pol=-1
+[0d][HUD] t=930.0s  phys  2.03 ms  MagnetoForce 189.0 us  bodies=64  latched=64  strength=0.95  pol=+1
+[0d][HUD] t=940.0s  phys  1.99 ms  MagnetoForce 225.0 us  bodies=64  latched=64  strength=0.80  pol=+1
+[0d][HUD] t=950.0s  phys  2.09 ms  MagnetoForce 195.0 us  bodies=64  latched=64  strength=0.36  pol=-1
+[soak] t= 960 s | phys p50  2.07 p95  2.23 max   3.11 ms | over 0/3600 | MF p50 195.0 p95 222.0 us
+[0d][HUD] t=960.0s  phys  2.02 ms  MagnetoForce 188.0 us  bodies=64  latched=64  strength=0.64  pol=+1
+[0d][HUD] t=970.0s  phys  2.19 ms  MagnetoForce 204.0 us  bodies=64  latched=64  strength=1.00  pol=+1
+[0d][HUD] t=980.0s  phys  2.05 ms  MagnetoForce 204.0 us  bodies=64  latched=64  strength=0.62  pol=-1
+[0d][HUD] t=990.0s  phys  2.06 ms  MagnetoForce 148.0 us  bodies=64  latched=64  strength=0.37  pol=+1
+[0d][HUD] t=1000.0s  phys  2.03 ms  MagnetoForce 205.0 us  bodies=64  latched=64  strength=0.82  pol=+1
+[0d][HUD] t=1010.0s  phys  2.04 ms  MagnetoForce 200.0 us  bodies=64  latched=64  strength=0.94  pol=-1
+[soak] t=1020 s | phys p50  2.06 p95  2.29 max   4.54 ms | over 0/3600 | MF p50 196.0 p95 217.0 us
+[0d][HUD] t=1020.0s  phys  2.08 ms  MagnetoForce 196.0 us  bodies=64  latched=64  strength=0.45  pol=+1
+[0d][HUD] t=1030.0s  phys  2.04 ms  MagnetoForce 192.0 us  bodies=64  latched=64  strength=0.47  pol=+1
+[0d][HUD] t=1040.0s  phys  2.06 ms  MagnetoForce 197.0 us  bodies=64  latched=64  strength=0.96  pol=-1
+[0d][HUD] t=1050.0s  phys  1.97 ms  MagnetoForce 197.0 us  bodies=64  latched=64  strength=0.79  pol=+1
+[0d][HUD] t=1060.0s  phys  2.16 ms  MagnetoForce 198.0 us  bodies=64  latched=64  strength=0.36  pol=+1
+[0d][HUD] t=1070.0s  phys  2.00 ms  MagnetoForce 198.0 us  bodies=64  latched=64  strength=0.65  pol=-1
+[soak] t=1080 s | phys p50  2.05 p95  2.19 max   4.59 ms | over 0/3600 | MF p50 196.0 p95 217.0 us
+[0d][HUD] t=1080.0s  phys  2.02 ms  MagnetoForce 203.0 us  bodies=64  latched=64  strength=1.00  pol=+1
+[0d][HUD] t=1090.0s  phys  2.09 ms  MagnetoForce 197.0 us  bodies=64  latched=64  strength=0.61  pol=+1
+[0d][HUD] t=1100.0s  phys  2.17 ms  MagnetoForce 198.0 us  bodies=64  latched=64  strength=0.37  pol=-1
+[0d][HUD] t=1110.0s  phys  2.02 ms  MagnetoForce 191.0 us  bodies=64  latched=64  strength=0.83  pol=+1
+[0d][HUD] t=1120.0s  phys  2.08 ms  MagnetoForce 206.0 us  bodies=64  latched=64  strength=0.93  pol=+1
+[0d][HUD] t=1130.0s  phys  2.04 ms  MagnetoForce 189.0 us  bodies=64  latched=64  strength=0.44  pol=-1
+[soak] t=1140 s | phys p50  2.09 p95  2.27 max   3.94 ms | over 0/3600 | MF p50 195.0 p95 224.0 us
+[0d][HUD] t=1140.0s  phys  1.98 ms  MagnetoForce 188.0 us  bodies=64  latched=64  strength=0.48  pol=+1
+[0d][HUD] t=1150.0s  phys  2.09 ms  MagnetoForce 202.0 us  bodies=64  latched=64  strength=0.96  pol=+1
+[0d][HUD] t=1160.0s  phys  2.09 ms  MagnetoForce 205.0 us  bodies=64  latched=64  strength=0.78  pol=-1
+[0d][HUD] t=1170.0s  phys  1.95 ms  MagnetoForce 171.0 us  bodies=64  latched=64  strength=0.36  pol=+1
+[0d][HUD] t=1180.0s  phys  2.09 ms  MagnetoForce 195.0 us  bodies=64  latched=64  strength=0.66  pol=+1
+[0d][HUD] t=1190.0s  phys  2.11 ms  MagnetoForce 190.0 us  bodies=64  latched=64  strength=1.00  pol=-1
+
+[soak] ===== PERF-11 THERMAL SOAK: 64 bodies, 20.0 min =====
+[soak] bucket |    t s | phys p50 | phys p95 | phys max | over 5ms | MF p50 | MF p95
+[soak]      1 |     60 |     2.05 |     2.74 |     3.09 |    0/3600 |  197.0 |  229.0
+[soak]      2 |    120 |     2.04 |     2.22 |     2.29 |    0/3600 |  197.0 |  219.0
+[soak]      3 |    180 |     2.03 |     2.12 |     4.64 |    0/3600 |  195.0 |  214.0
+[soak]      4 |    240 |     2.06 |     2.26 |     4.68 |    0/3600 |  196.0 |  219.0
+[soak]      5 |    300 |     2.06 |     2.21 |     4.44 |    0/3600 |  196.0 |  214.0
+[soak]      6 |    360 |     2.06 |     2.20 |     4.50 |    0/3600 |  196.0 |  219.0
+[soak]      7 |    420 |     2.07 |     2.22 |     4.82 |    0/3600 |  194.0 |  221.0
+[soak]      8 |    480 |     2.06 |     2.36 |     4.58 |    0/3600 |  197.0 |  221.0
+[soak]      9 |    540 |     2.06 |     2.21 |     4.45 |    0/3600 |  195.0 |  218.0
+[soak]     10 |    600 |     2.10 |     2.23 |     3.75 |    0/3600 |  195.0 |  218.0
+[soak]     11 |    660 |     2.07 |     2.20 |     3.79 |    0/3600 |  196.0 |  223.0
+[soak]     12 |    720 |     2.07 |     2.21 |     4.54 |    0/3600 |  196.0 |  221.0
+[soak]     13 |    780 |     2.09 |     2.22 |     4.71 |    0/3600 |  196.0 |  224.0
+[soak]     14 |    840 |     2.07 |     2.25 |     4.54 |    0/3600 |  197.0 |  225.0
+[soak]     15 |    900 |     2.08 |     2.32 |     4.45 |    0/3600 |  196.0 |  219.0
+[soak]    

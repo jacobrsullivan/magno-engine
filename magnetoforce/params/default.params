@@ -1,0 +1,76 @@
+# MagnetoCore parameter sheet.
+# Values and the derivation rule behind each: docs/subsystems/parameters.md.
+# Changing a value is a retune. Changing a *rule* is a decision (PARAM-9).
+
+# --- geometry (parameters.md §2) ---
+r_core        = 0.5
+r_obj_ref     = 0.15
+
+# --- radii (§3) ---
+# r_core is FIXED at 0.5 (PARAM-12) — the only scale where overlap margin, mass ratio
+# and capture time are all healthy. Changing it is a decision, not a retune (§6).
+R_latch       = 0.75
+R_near        = 3.0
+# Field reach is ABSOLUTE, not proportional to the core (PARAM-13).
+# R_field = R_latch + field_reach = 0.75 + 3.25.
+field_reach   = 3.25
+R_field       = 4.0
+delta         = 0.05
+
+# --- body-size sanity floor (§6, PARAM-11) ---
+# WARNING: PARAM-11 was FALSIFIED as a design rule by the 0d slice. It predicts that
+# larger bodies give more overlap margin; measured in a dense pile, the opposite holds
+# (0.30 m -> 17% overlap, 0.45 m -> 55%). Packing dominates the single-body sampling
+# argument. Retained only as a lower sanity bound; do NOT use it to size bodies.
+# See activity_log I-23 and parameters.md §6.
+# MEASURED maximum, not the single-body capture figure. The 0d slice reaches 9.0 m/s:
+# bodies collide en route, field strength varies, and converging bodies slingshot.
+# Raising this raises the floor -- that is the rule working, not a regression.
+v_impact_max  = 9.0
+overlap_k_max = 0.3333
+
+# --- falloff (§5) — deliberately non-physical, PARAM-6 ---
+# R_phys is the physical-falloff boundary. It is NOT R_near (the field-model LOD
+# boundary); conflating them put the shaping in the wrong band — activity_log I-6.
+R_phys        = 1.125
+falloff_p     = 2.0
+# Solved by tools/fit_params. Physical falloff for induced ferro measures r^-6.5,
+# not the r^-4 the docs assumed.
+falloff_comp  = 4.48047
+
+# --- clamps (§4, PARAM-3) ---
+# F_max = m * d_slop / dt^2  =  2 kg * 0.01 m * 3600 /s^2
+# NOTE: this is the DERIVED value. FS-4a requires replacing it with the measured
+# ceiling from implementation-plan 0a.2 before it is relied on. Not yet measured.
+F_max         = 72.0
+# tau_max = F_max * r_obj_ref. Derived here, not in parameters.md — see activity_log I-3.
+tau_max       = 10.8
+
+# --- core strength ---
+# The player's full-strength moment. Arbitrary game units (PR-11); this is the scale
+# anchor everything else is fitted against. Missing from parameters.md — activity_log I-5.
+moment_max    = 100.0
+
+# --- material: ferro (§3, PARAM-4) --- solved by tools/fit_params ---
+# Fitted against the 0.3 m reference cube.
+# m_sat: the moment at which |F| = F_max at R_latch.
+# chi:   set so saturation is reached at 1.5 * R_latch.
+chi           = 1.65364e7
+m_sat         = 1.90418e6
+
+# --- Phase 2 materials ---
+# MAT-5 conductive eddy drag, fitted: a ring entering at 3 m/s loses half its speed
+# over 1 m. Solved by bisection through the real field (B varies over the path).
+sigma         = 2.62712e13
+# MAT-7 diamagnetic gain. Weak, down-gradient; must stay perceptible without ever
+# dominating a scene.
+dia_gain      = 2.0e10
+
+# --- emitter budget (FS-13, R-3) ---
+# Hard cap, not a guideline: cost is O(E*N). Modules beyond it keep collision mass
+# and stop emitting, and the overflow is reported rather than silently dropped.
+emitter_max   = 8
+
+# --- gains (§3) ---
+gain_attract  = 1.0
+gain_align    = 0.5

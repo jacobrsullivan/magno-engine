@@ -1,0 +1,40 @@
+# Build tooling (fetched, not authored)
+.godot-cpp/
+.buildenv/
+
+# Godot
+game/.godot/
+game/.import/
+game/export_presets.cfg
+*.translation
+
+# GDExtension build artifacts
+magnetoforce/build/
+game/addons/magnetoforce/bin/
+magnetoforce/.sconsign.dblite
+*.o
+*.os
+*.obj
+*.so
+*.dylib
+*.dll
+*.a
+*.lib
+
+# Python tooling (offline only)
+tools/.venv/
+tools/__pycache__/
+*.pyc
+
+# macOS
+.DS_Store
+
+# Build OUTPUT copied into the addon by SConstruct - the canonical sheet is
+# magnetoforce/params/default.params. Committing both would recreate exactly the
+# two-copies drift hazard the build-output approach exists to prevent: the engine reads
+# the addon copy, so a hand-edit of either file would diverge silently and no device run
+# would notice (activity_log I-65).
+game/addons/magnetoforce/default.params
+
+# Editor and manual backups
+*.bak

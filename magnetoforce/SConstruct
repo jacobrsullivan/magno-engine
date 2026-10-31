@@ -1,0 +1,109 @@
+#!/usr/bin/env python
+# GDExtension build (0c.1). The headless core still builds with plain make — this
+# only wraps it for Godot.
+import os
+
+env = SConscript("../.godot-cpp/SConstruct")
+
+env.Append(CPPPATH=["include", "gdextension"])
+sources = [
+    "src/magnetoforce.cpp",
+    "src/params.cpp",
+    "src/lut.cpp",          # PR-14 LUT loader — was missing, so the baked hero field
+                            # was unreachable from the game (activity_log I-38)
+    "gdextension/magneto_field.cpp",
+    "gdextension/register_types.cpp",
+]
+
+target_dir = "../game/addons/magnetoforce/bin/"
+addon_dir = "../game/addons/magnetoforce/"
+
+# Ship the parameter sheet into the addon, next to the binary, as a BUILD OUTPUT.
+#
+# It has to live under res:// or it cannot be exported: the old runtime default pointed
+# at "res://../magnetoforce/params/default.params", which escapes the project root, so
+# on iOS the sheet was simply absent and every scene silently ran on the compiled struct
+# defaults (activity_log I-65). Copying rather than keeping a second checked-in sheet
+# keeps magnetoforce/params/default.params the single source of truth - a hand-edited
+# duplicate under game/ would drift and no device run would notice.
+params_sheet = env.Command(
+    addon_dir + "default.params", "params/default.params",
+    Copy("$TARGET", "$SOURCE"),
+)
+
+if env["platform"] == "ios":
+    # iOS links GDExtensions statically — there is no dylib loading on device. The
+    # .gdextension must point at the .a that this produces.
+    #
+    # VERIFIED 2026-10-30 on bobs-mac-mini (Xcode 27.2): emits exactly
+    # libmagnetoforce.ios.template_debug.arm64.a, matching the .gdextension entry.
+    #
+    # godot-cpp's tools/ios.py hardcodes /Applications/Xcode.app and does NOT honour
+    # DEVELOPER_DIR for the compiler path (activity_log I-41). IOS_TOOLCHAIN_PATH fixes
+    # that, but it is a SCons VARIABLE, not an environment variable - exporting it does
+    # nothing and the build dies with "clang++: No such file or directory" (I-46).
+    #
+    # Verified working command (bobs-mac-mini, Xcode 27.2, 2026-10-31):
+    #   DEVELOPER_DIR=/Applications/Xcode-27.2.0.app/Contents/Developer \
+    #   scons platform=ios target=template_debug arch=arm64 \
+    #     IOS_TOOLCHAIN_PATH=/Applications/Xcode-27.2.0.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain
+    #
+    # arch=arm64 matters: without it godot-cpp builds "universal" objects whose name
+    # will not match the .a the .gdextension expects.
+    # Workaround for a Godot 4.7.2 template bug: libgodot.a references _SDL_IsIPad and
+    # _SDL_IsAppleTV without defining them, so every static iOS link fails (I-56).
+    sources = sources + ["gdextension/ios_sdl_shim.cpp"]
+
+    target = "{}libmagnetoforce{}{}".format(target_dir, env["suffix"], env["LIBSUFFIX"])
+    library = env.StaticLibrary(target, source=sources)
+
+    # Two post-build steps, and the ORDER and NAMES both matter.
+    #
+    # 1. Merge godot-cpp in. A shared library resolves godot-cpp's symbols at link time,
+    #    but a static iOS link has nothing to resolve against: our .a holds only our own
+    #    five objects, so the app link failed with 254 undefined godot:: symbols
+    #    (ClassDB, Memory, MethodBind, Node3D...) all referenced from register_types.o
+    #    (I-57). The extension archive has to be self-contained.
+    #
+    #    The merged archive MUST keep the same filename. Godot's exporter writes the
+    #    link flag (-lmagnetoforce.ios.template_debug.arm64) from the library name it
+    #    finds inside the .xcframework at export time, so renaming it silently breaks
+    #    an already-exported project.
+    #
+    # 2. Wrap in a static .xcframework. Godot's iOS exporter only copies and links an
+    #    .xcframework; handed the bare .a it exports with exit code 0 and ships an app
+    #    with NO MagnetoForce in it (I-43). The .xcframework name drops the arch,
+    #    because the framework holds the slices.
+    godot_cpp_lib = "../.godot-cpp/bin/libgodot-cpp{}{}".format(
+        env["suffix"], env["LIBSUFFIX"]
+    )
+
+    arch = env.get("arch", "arm64")
+    xcf_suffix = env["suffix"]
+    if xcf_suffix.endswith("." + arch):
+        xcf_suffix = xcf_suffix[: -(len(arch) + 1)]
+    xcframework = "{}libmagnetoforce{}.xcframework".format(target_dir, xcf_suffix)
+
+    # NOTE: this command string is processed TWICE - Python .format() first, then
+    # SCons variable substitution. So SCons's ${TARGET} must be written ${{TARGET}}
+    # here or .format() claims it as a field and dies with KeyError: 'TARGET'.
+    # Do not 'simplify' the doubled braces.
+    env.AddPostAction(
+        library,
+        'set -e; '
+        'test -f "{gcpp}" || (echo "MISSING godot-cpp static lib: {gcpp}" >&2; exit 1); '
+        'rm -rf "{xcf}"; '
+        'libtool -static -no_warning_for_no_symbols -o "${{TARGET}}.merged" "$TARGET" "{gcpp}"; '
+        'mv "${{TARGET}}.merged" "$TARGET"; '
+        'xcodebuild -create-xcframework -library "$TARGET" -output "{xcf}"'.format(
+            xcf=xcframework, gcpp=godot_cpp_lib
+        ),
+    )
+    env.Clean(library, xcframework)
+else:
+    # Plain shared library elsewhere. The macOS .framework layout godot-cpp offers did
+    # not register with Godot 4.7 here; a dylib does (activity_log I-15).
+    target = "{}libmagnetoforce{}{}".format(target_dir, env["suffix"], env["SHLIBSUFFIX"])
+    library = env.SharedLibrary(target, source=sources)
+
+Default(library, params_sheet)
