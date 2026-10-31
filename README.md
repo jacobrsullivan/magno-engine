@@ -26,7 +26,8 @@ docs/           Governing documents — start at docs/README.md
 notes/          roadmap.md — active focus and trajectory
 game/           Godot 4.x project (host). scenes/ scripts/ addons/
 magnetoforce/   C++ GDExtension source — the actual engine work
-tools/          Offline digital twin: Magpylib fits, LUT bakes, regression checks
+magnetoforce/tools/   Offline authoring tools. Never shipped: constant fitting,
+                      emitter benchmarking, Magpylib twin and LUT bake
 ```
 
 ## Governing documents
@@ -147,3 +148,17 @@ rules that were falsified by measurement, is in [activity_log.md](activity_log.m
   keeps physical falloff only near contact.
 - **The two-pole model is the primary path**, not a near-contact special case. At this
   scale the point dipole is only honest in a thin outer shell.
+
+## License
+
+Licensed under the **Apache License, Version 2.0** — see [LICENSE](LICENSE) and
+[NOTICE](NOTICE).
+
+Apache-2.0 was chosen over a permissive-but-patent-silent licence (MIT/BSD) because this
+is an engine component intended to be linked into other people's products: the express
+patent grant in §3 is the part that matters to anyone shipping a game on top of it.
+
+**On dependencies:** no third-party source is vendored here. godot-cpp, Godot and Jolt
+are fetched at build time and are MIT-licensed — and because MagnetoForce links
+**statically** on iOS, that MIT code ends up inside any shipped binary and its
+attribution travels with it. `NOTICE` records this; read it before you distribute.

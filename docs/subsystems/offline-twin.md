@@ -1,6 +1,7 @@
 # Subsystem — Offline Digital Twin
 
-**Parent:** [../architecture.md](../architecture.md), offline tier. Lives in `tools/`.
+**Parent:** [../architecture.md](../architecture.md), offline tier. Lives in
+`magnetoforce/tools/`.
 **Satisfies:** PR-14, and supplies the constants every other subsystem is missing.
 **Owns:** constant fitting, LUT bakes, clamp regression tests.
 
@@ -15,7 +16,7 @@ runtime dependency of the mobile binary. This is a hard architectural boundary
 
 ## 2. Responsibilities
 
-**TWIN-2a** *(P1)* — **Directional honesty checked 2026-08-28.** `tools/compare_twin.py`
+**TWIN-2a** *(P1)* — **Directional honesty checked 2026-08-28.** `magnetoforce/tools/compare_twin.py`
 compares the shipped two-pole model against a Magpylib cylinder on axis over 1–4 m:
 falloff $r^{-3.31}$ against $r^{-3.06}$, **agreeing to 0.25**, with 35.5% max shape
 deviation once magnitudes are normalised. Magnitudes are *expected* to differ — the
@@ -27,7 +28,7 @@ saturation $m_{\mathrm{sat}}$, conductivity scale $\sigma$. Starting values and 
 derivation rules now live in [parameters.md](parameters.md), so this is refinement
 rather than a blank-sheet exercise — see §5.
 
-**TWIN-3** *(P2)* — **Done 2026-08-28.** `tools/bake_lut.py` bakes a hero magnet's near
+**TWIN-3** *(P2)* — **Done 2026-08-28.** `magnetoforce/tools/bake_lut.py` bakes a hero magnet's near
 field with **Magpylib 5.2.3** — a genuine field-solver bake, not a stand-in.
 
 The hero piece is a **cylinder**: non-spherical, and axisymmetric, so the LUT is 2D in

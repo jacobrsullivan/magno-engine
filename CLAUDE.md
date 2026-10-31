@@ -29,7 +29,7 @@ change contradicts an artifact, update the artifact in the same change or say wh
   hysteresis, soft bodies, fluids, or lockstep netcode. If a task starts to look like
   one of those, stop and flag it.
 - **Never ships on device:** Python, Magpylib, Chrono, MuJoCo, Genesis. Those are
-  authoring/CI-side only, under `tools/`.
+  authoring/CI-side only, under `magnetoforce/tools/`.
 
 ## Layout
 
@@ -37,7 +37,7 @@ change contradicts an artifact, update the artifact in the same change or say wh
 |---|---|
 | `magnetoforce/` | The engine. `make test` runs everything. See its README. |
 | `game/` | Godot 4.x project — `scenes/`, `scripts/`, `addons/` (built extension lands in addons) |
-| `tools/` | Offline digital twin: Magpylib fits, LUT bakes, clamp regression tests |
+| `magnetoforce/tools/` | Offline authoring tools, never shipped. `fit_params.cpp` solves the derived constants, `bench_emitters.cpp` profiles emitter cost, `bake_lut.py` + `compare_twin.py` are the Magpylib digital twin. Note it holds **both** C++ and Python; the clamp regression test lives in `magnetoforce/tests/`, not here |
 | `docs/` | Governing documents — requirements, architecture, subsystems, performance, risks |
 | `notes/roadmap.md` | Active focus — read this first, keep it current |
 
@@ -76,7 +76,7 @@ defending it.
 
 - Physics and force code is C++ in `magnetoforce/`. GDScript is for scene wiring,
   input, and debug UI only.
-- Anything Python is offline tooling under `tools/` and must never become a runtime
+- Anything Python is offline tooling under `magnetoforce/tools/` and must never become a runtime
   dependency.
 - Update `notes/roadmap.md` when the active focus moves.
 - Equations in the docs are LaTeX (`$...$` inline, `$$...$$` display). Five were

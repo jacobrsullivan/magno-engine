@@ -34,7 +34,7 @@ Take both off the shelf, and build only the thin layer that couples them.
 
         offline, never on device
 ┌─────────────────────────────────────────────────────────────┐
-│  Digital twin: Python + Magpylib  (tools/)                  │
+│  Digital twin: Python + Magpylib  (magnetoforce/tools/)     │
 │  Constant fitting, LUT bakes, clamp regression tests         │
 └─────────────────────────────────────────────────────────────┘
 ```
@@ -174,7 +174,7 @@ application and joint create/destroy. Deliberate consequences:
 | Latch/break *execution* (joint create/destroy) | Host, via Jolt | MagnetoForce |
 | Field visualisation | GPU / VFX pass | The force solve — visualisation never feeds back |
 | Scene wiring, input, debug UI | GDScript | C++ |
-| Constant fitting, LUT bakes | `tools/` offline | Anything shipping |
+| Constant fitting, LUT bakes | `magnetoforce/tools/` offline | Anything shipping |
 
 ## 8. Repository topology
 
@@ -182,7 +182,8 @@ application and joint create/destroy. Deliberate consequences:
 game/            Godot 4.x project — scenes/, scripts/, addons/
                  The built GDExtension binary lands in addons/
 magnetoforce/    C++ GDExtension source. The engine.
-tools/           Offline digital twin. Python. Never a runtime dependency.
+magnetoforce/tools/  Offline authoring tools. C++ and Python. Never a runtime
+                     dependency.
 docs/            These artifacts.
 notes/           roadmap.md — active focus.
 ```
