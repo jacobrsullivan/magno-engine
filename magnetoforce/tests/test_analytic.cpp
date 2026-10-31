@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jacob Sullivan
+// SPDX-License-Identifier: Apache-2.0
 // 0b.1 — analytic sanity. Direction, falloff, symmetry. A handful of cases, no more.
 #include "magnetoforce/magnetoforce.h"
 #include "harness.h"

@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Jacob Sullivan
+# SPDX-License-Identifier: Apache-2.0
 extends Node3D
 ## 0c.1 / 0c.2 — INTEGRATION TEST.
 ##

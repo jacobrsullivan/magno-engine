@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Jacob Sullivan
+# SPDX-License-Identifier: Apache-2.0
 """TWIN-2 — is the arcade model directionally honest?
 
 The proposal keeps Magpylib in the toolchain to check that the shipped two-pole model

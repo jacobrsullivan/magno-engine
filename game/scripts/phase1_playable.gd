@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Jacob Sullivan
+# SPDX-License-Identifier: Apache-2.0
 extends Node3D
 ## PHASE 1 EXIT CRITERION — "the player can build a small clump, reverse polarity,
 ## and throw it."

@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Jacob Sullivan
+# SPDX-License-Identifier: Apache-2.0
 extends Node
 ## PERF-11 thermal soak — the 20-minute sustained-load measurement.
 ##

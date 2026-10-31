@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 Jacob Sullivan
+# SPDX-License-Identifier: Apache-2.0
+# Versioned hook, so it survives a clone. Enable with:
+#   git config core.hooksPath scripts/git-hooks
+exec "$(git rev-parse --show-toplevel)/scripts/check-secrets.sh"

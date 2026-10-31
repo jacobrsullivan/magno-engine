@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jacob Sullivan
+// SPDX-License-Identifier: Apache-2.0
 // iOS-only workaround for a Godot 4.7.2 export-template packaging bug.
 //
 // The template's libgodot.a vendors SDL3's core (SDL.o, SDL_joystick.o, SDL_haptic.o,

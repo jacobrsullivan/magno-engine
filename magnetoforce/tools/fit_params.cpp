@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jacob Sullivan
+// SPDX-License-Identifier: Apache-2.0
 // 0b.3 / TWIN-2 — solve the derived constants from the rules in
 // docs/subsystems/parameters.md §3-4. Prints a parameter sheet fragment.
 //

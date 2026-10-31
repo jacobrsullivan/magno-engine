@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Jacob Sullivan
+# SPDX-License-Identifier: Apache-2.0
 """TWIN-3 — bake a hero magnet's near field into a lookup table.
 
 Uses Magpylib, which is an OFFLINE tool only (TWIN-1): nothing here ships, and the

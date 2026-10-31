@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jacob Sullivan
+// SPDX-License-Identifier: Apache-2.0
 // MagnetoField — the Godot-facing GDExtension node (0c.1).
 //
 // Owns the SoA mirror, feeds it from the Jolt broadphase, calls the pure

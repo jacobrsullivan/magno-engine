@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jacob Sullivan
+// SPDX-License-Identifier: Apache-2.0
 // 0b.3 / TWIN-4 — clamp regression. Runs against the shipped parameter sheet so a
 // retune that violates FS-4 fails the build rather than shipping (PARAM-10).
 //

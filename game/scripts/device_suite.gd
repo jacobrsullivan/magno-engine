@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Jacob Sullivan
+# SPDX-License-Identifier: Apache-2.0
 extends Node
 ## Device suite runner — the PERF-7 / I-14 measurement harness.
 ##

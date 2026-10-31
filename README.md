@@ -149,6 +149,18 @@ rules that were falsified by measurement, is in [activity_log.md](activity_log.m
 - **The two-pole model is the primary path**, not a near-contact special case. At this
   scale the point dipole is only honest in a thin outer shell.
 
+## Building
+
+A fresh clone cannot build until you bootstrap: `godot-cpp` and the SCons environment are
+fetched, not committed. Exact commands, pinned refs, the house rules and the measurement
+protocol are in **[CONTRIBUTING.md](CONTRIBUTING.md)**.
+
+Fastest useful loop, needing neither Godot nor a device — four suites, ~800,000 checks:
+
+```bash
+cd magnetoforce && make test
+```
+
 ## License
 
 Licensed under the **Apache License, Version 2.0** — see [LICENSE](LICENSE) and

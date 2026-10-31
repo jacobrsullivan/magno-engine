@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jacob Sullivan
+// SPDX-License-Identifier: Apache-2.0
 // R-3 / FS-13 — measure how field-evaluation cost actually scales with the emitter
 // count, so the cap of 8 rests on a number rather than an assumption.
 #include "magnetoforce/magnetoforce.h"

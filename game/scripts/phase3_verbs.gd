@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Jacob Sullivan
+# SPDX-License-Identifier: Apache-2.0
 extends Node3D
 ## PHASE 3 — "pulse and AC modes for the throw and spin-up verbs" (PR-13, FS-16/17).
 ##

@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Jacob Sullivan
+# SPDX-License-Identifier: Apache-2.0
 extends Node3D
 ## PHASE 2 EXIT CRITERION — "three modules that play differently: iron plate,
 ## copper ring, bar magnet."

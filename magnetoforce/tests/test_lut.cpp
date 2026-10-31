@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jacob Sullivan
+// SPDX-License-Identifier: Apache-2.0
 // PR-14 / TWIN-5/6/7 — the baked hero-magnet LUT.
 //
 // The important test here is the REFUSAL path, not the happy one. A silently stale or

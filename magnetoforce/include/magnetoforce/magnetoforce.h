@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jacob Sullivan
+// SPDX-License-Identifier: Apache-2.0
 // MagnetoForce — headless field core.
 //
 // Pure function over contiguous arrays. No Godot types, no nodes, no allocation in

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jacob Sullivan
+// SPDX-License-Identifier: Apache-2.0
 // 0b.2 — randomised soak. This is the test that retires the MODEL half of R-1:
 // it proves MagnetoStep cannot emit a force the contact solver could not absorb.
 // It does NOT prove Jolt survives those forces — that is 0c.3 on device.

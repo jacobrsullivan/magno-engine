@@ -1,0 +1,7 @@
+# Offline authoring tools only (magnetoforce/tools/). These NEVER ship on device and are
+# never a runtime dependency - see CLAUDE.md and docs/architecture.md. Pinned to the
+# versions the committed LUT and fitted constants were produced with, so a re-bake is
+# reproducible: hero_cylinder.lut is 64 KB with checksum 0xc33b93a1 (docs/subsystems/
+# offline-twin.md TWIN-3, TWIN-6).
+magpylib==5.2.3
+numpy==2.5.2

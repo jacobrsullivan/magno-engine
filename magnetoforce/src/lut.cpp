@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jacob Sullivan
+// SPDX-License-Identifier: Apache-2.0
 #include "magnetoforce/magnetoforce.h"
 
 #include <cmath>

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Jacob Sullivan
+// SPDX-License-Identifier: Apache-2.0
 // Minimal test harness. No framework dependency for four kinds of test (KISS).
 #ifndef MF_TEST_HARNESS_H
 #define MF_TEST_HARNESS_H
