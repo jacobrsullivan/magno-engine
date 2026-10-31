@@ -69,7 +69,7 @@ the reference body (72 N on 2 kg), inside the "3–5 g at contact feels right" b
 >
 > The *number* survives unchanged at 72 N; only its justification moved. The
 > gameplay-acceleration argument was previously the cross-check and is now the primary
-> rule. See [../../activity_log.md](../../activity_log.md) I-12.
+> rule. See `activity_log.md` I-12.
 
 **PARAM-3a** *(P0)* — **Continuous collision detection is load-bearing and mandatory**
 for every body that can enter the field. Measured in 0a.2: a **100 N** force tunnels a
@@ -97,7 +97,7 @@ activation above a few percent in normal play is a tuning bug
 $R_{\mathrm{latch}}$ where force equals $F_{\max}$ by construction (PARAM-4), so a
 dense un-latched pile pins the clamp permanently. Read PARAM-5 as a *sparse-field*
 rule; in a pile, high activation is the pile-up telling you latching is not keeping up
-([../../activity_log.md](../../activity_log.md) I-18).
+(`activity_log.md` I-18).
 
 ## 5. Falloff shaping — a deliberate departure from physics
 
@@ -227,7 +227,7 @@ resolve the wrong way and push a body through instead of out.
 > so the pile forms more layers and the inner layer carries more load. **Packing
 > dominates the sampling argument and runs the other way.** Do not use this to size
 > bodies. The CI check reports rather than enforces. See
-> [../../activity_log.md](../../activity_log.md) I-23.
+> `activity_log.md` I-23.
 
 **PARAM-11** *(advisory)* — Every dynamic body's half-extent should satisfy
 

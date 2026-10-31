@@ -32,7 +32,7 @@ against a 5 ms budget.
 
 **Document(s):** [../docs/device-runbook.md](../docs/device-runbook.md) — the active
 document: verified build/export commands, the four silent traps, and what still needs a
-human. [../activity_log.md](../activity_log.md) — full record, 49 tracked issues, six
+human. `activity_log.md` — full record, 49 tracked issues, six
 falsified rules. [docs/implementation-plan.md](../docs/implementation-plan.md),
 [docs/requirements.md](../docs/requirements.md).
 

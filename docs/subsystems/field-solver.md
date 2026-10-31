@@ -158,7 +158,7 @@ server-direct application is 1.50x faster than node callbacks**, total MagnetoFo
 **FS-12b** *(P0)* — FS-12 binds the **Godot wrapper** as much as the solver. Query
 objects (`SphereShape3D`, `PhysicsShapeQueryParameters3D`) are built once in `_ready()`
 and the mirror vectors are reserved up front. Instantiating them per tick violated FS-12
-*and* crashed Godot at shutdown ([../../activity_log.md](../../activity_log.md) I-16) —
+*and* crashed Godot at shutdown (`activity_log.md` I-16) —
 a class of bug the headless tests structurally cannot catch.
 
 ## 5. Emitter budget
@@ -210,7 +210,7 @@ aliased frequency.
 > zeros fall at $t = n/(2f)$ for $n = 0 \ldots 2f$, so there are $2f-1$ **interior**
 > crossings — the endpoints are zeros but not crossings. And never sample a periodic
 > signal at a multiple of its own period; every sample lands on a zero and the signal
-> looks dead ([../../activity_log.md](../../activity_log.md) I-34, I-36).
+> looks dead (`activity_log.md` I-34, I-36).
 
 ## 7. Reconstructed equations *(R)*
 

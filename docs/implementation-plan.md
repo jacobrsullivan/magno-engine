@@ -1,7 +1,7 @@
 # MagnetoCore — Implementation Plan
 
 **Status: Phase 0 CLOSED on desktop 2026-08-23.** Both exit criteria pass; the pinned-device
-run (PERF-7) is the one outstanding item. Full record: [../activity_log.md](../activity_log.md).
+run (PERF-7) is the one outstanding item. Full record: `activity_log.md`.
 
 | Step | Status |
 |---|---|
@@ -28,7 +28,7 @@ and compound shapes are the fix. That is Phase 1 work.
 directly — and it held.** Clamp activation fell from 100% to 2.6% and settled
 penetration is zero at every density up to 48 bodies. This confirms latching is
 load-bearing for R-1, not merely a gameplay feature (ATT-0), and it promoted ATT-6 from
-P1 to P0 along the way. See [../activity_log.md](../activity_log.md) I-18, I-19.
+P1 to P0 along the way. See `activity_log.md` I-18, I-19.
 
 **One decision is outstanding (I-20):** the passing verdict rests on a criterion changed
 mid-experiment — *settled* penetration rather than any penetration. Transient overlap

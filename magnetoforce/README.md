@@ -90,7 +90,7 @@ never break — a PR-7 failure that passes every performance metric.
 
 - `F_max` is the **derived** 72 N, not a measured ceiling. FS-4a requires replacing it
   with 0a.2's measurement, then re-running `fit_params` and the soak
-  ([../activity_log.md](../activity_log.md) I-2).
+  (`activity_log.md` I-2).
 - `tau_max` is unvalidated — ferro produces zero torque by construction, so nothing
   here exercises it (I-7).
 - ~~FS-5 suppression triggers on radius alone~~ — contact predicate added in 0c.1.

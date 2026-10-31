@@ -99,7 +99,7 @@ measurements.
 ## 2b. Measurements to date
 
 Desktop, headless, Apple silicon — **directional only, none of these are gate results**
-(PERF-1). Full record: [../activity_log.md](../activity_log.md).
+(PERF-1). Full record: `activity_log.md`.
 
 | Measurement | Value | Reading |
 |---|---|---|
@@ -281,7 +281,7 @@ regression fixture, not deleted after the gate.
 **PERF-13** — Performance fixtures set `can_sleep = false` on every body. A settled
 scene sleeps and measures nothing — the first 0a.3 run reported a comfortable 0.638 ms
 p95 with every body asleep, which would have been a false pass
-([../activity_log.md](../activity_log.md) I-11).
+(`activity_log.md` I-11).
 
 **PERF-14** — Measure `TIME_PHYSICS_PROCESS`, not frame delta; the budget in §1 is a
 solver budget. Do not trust `PHYSICS_3D_ACTIVE_OBJECTS` — it reads 0 under Jolt in

@@ -16,7 +16,7 @@ and the disagreement is a bug to file.
 | 6 | [implementation-plan.md](implementation-plan.md) | Build order, step size, and what each step proves. |
 | 6 | [risks.md](risks.md) | How this fails, and what is being done about it. |
 | — | [magnetocore-proposal.md](magnetocore-proposal.md) | Source of record. Original rationale and framing. |
-| — | [../activity_log.md](../activity_log.md) | What was actually built, what broke, and how it was fixed. |
+| — | `activity_log.md` | What was actually built, what broke, and how it was fixed. **Kept local, not published** — the `I-` numbers cited throughout these documents point at it as provenance, and anything load-bearing is summarised where it is used. |
 
 ## Subsystems
 

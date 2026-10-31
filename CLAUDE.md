@@ -13,7 +13,7 @@ proposal.** Before changing behaviour, read the artifact that owns it:
 | Can I afford this? | [docs/performance.md](docs/performance.md) |
 | What number do I use? | [docs/subsystems/parameters.md](docs/subsystems/parameters.md) |
 | What should I build next? | [docs/implementation-plan.md](docs/implementation-plan.md) |
-| What happened already? | [activity_log.md](activity_log.md) — append to it as you work |
+| What happened already? | `activity_log.md` — append to it as you work |
 | Is this a known failure mode? | [docs/risks.md](docs/risks.md) (R-1..R-8) |
 | Why was this decided? | [docs/decisions/](docs/decisions/) — history, not spec |
 | Why was it designed this way? | [docs/magnetocore-proposal.md](docs/magnetocore-proposal.md) |

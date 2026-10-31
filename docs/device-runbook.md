@@ -351,7 +351,7 @@ solver-island win available, so body count and field radius are the remaining le
 
 1. Record the exact device model in [performance.md](performance.md) §2a — it stops
    being "TBD" the moment a real number exists.
-2. Append the numbers to [../activity_log.md](../activity_log.md).
+2. Append the numbers to `activity_log.md`.
 3. Close or re-scope I-14 and the PERF-7 line in the roadmap.
 4. If the Android floor still matters for launch, the purchase is still outstanding —
    an iPhone pass does not remove it.

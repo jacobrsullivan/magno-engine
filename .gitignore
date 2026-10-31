@@ -38,3 +38,15 @@ game/addons/magnetoforce/default.params
 
 # Editor and manual backups
 *.bak
+
+# Local working record, deliberately NOT published.
+#
+# activity_log.md is the running engineering log - every issue found, every rule
+# falsified by measurement, and the mistakes with the evidence that settled them. It is
+# kept local by decision. The docs cite its I-numbers as provenance markers; those
+# citations are intentionally left in place and are not broken links, because the
+# reasoning they point at is summarised wherever it is load-bearing.
+#
+# It was removed from git history (not just from HEAD) on 2026-10-31, because a file
+# deleted in a later commit stays fully readable at the earlier one.
+activity_log.md

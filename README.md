@@ -134,11 +134,11 @@ hardware. That is what the device run is for.
 
 Six rules were falsified by measurement during Phase 0 — five of them proposed here, all
 adopted on clean reasoning and killed by data. The list is in
-[activity_log.md](activity_log.md); it is the best argument for the headless-first,
+`activity_log.md`; it is the best argument for the headless-first,
 gate-early sequencing.
 
 Everything achievable without the pinned iOS device is done. Full record, including two
-rules that were falsified by measurement, is in [activity_log.md](activity_log.md).
+rules that were falsified by measurement, is in `activity_log.md`.
 
 ### Two findings worth knowing before you read the specs
 
@@ -160,6 +160,15 @@ Fastest useful loop, needing neither Godot nor a device — four suites, ~800,00
 ```bash
 cd magnetoforce && make test
 ```
+
+## A note on `I-` citations
+
+The documents and code comments cite numbered findings — `activity_log I-65`, `I-73`,
+and so on. These refer to **`activity_log.md`, a running engineering log that is kept
+local and is not published**. The citations are deliberately left in place as provenance
+markers: they record that a particular line exists because something was measured rather
+than assumed, and wherever that reasoning is load-bearing it is summarised in the
+document itself. You do not need the log to build, test, or understand the engine.
 
 ## License
 

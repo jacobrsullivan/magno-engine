@@ -41,7 +41,7 @@ Treat a latch regression as a stability bug, not a feature bug.
 **The predicate is the state, not the radius.** Suppressing on `r <= R_latch` alone
 starves contacting bodies of the attraction they need to reach the latch threshold, and
 leaves a force cliff with nothing on the far side to absorb them. The field stops when a
-constraint actually owns the body ([../../activity_log.md](../../activity_log.md) I-9,
+constraint actually owns the body (`activity_log.md` I-9,
 I-18). The field and the constraint must never both pull the same body — this is
 also [field-solver.md](field-solver.md) FS-5, and it is the mechanism that defuses the
 contact singularity.
@@ -70,7 +70,7 @@ default** (`body_add_shape` onto the core, source body removed from simulation);
 leaves the broadphase when its shapes are cleared, so it has to be re-injected into the
 evaluation mirror each tick — otherwise break predicates never run on it and the clump
 becomes one-way, failing PR-7 and ATT-7. This is not obvious and it passes every
-performance metric while being wrong ([../../activity_log.md](../../activity_log.md)
+performance metric while being wrong (`activity_log.md`
 I-27).
 
 **ATT-5b** *(P0)* — Hold a reference to each absorbed `Shape3D`. The shape RID handed to
@@ -83,7 +83,7 @@ release, hand it the assembly's motion,
 $\mathbf{v} = \mathbf{v}_{core} + \boldsymbol{\omega}\times\mathbf{r}$, otherwise
 letting go of a moving clump drops it instead of throwing it (PR-7). Measured before the
 fix: 4 of 24 bodies carried momentum; after: 24 of 24
-([../../activity_log.md](../../activity_log.md) I-31).
+(`activity_log.md` I-31).
 
 **ATT-6c** *(P0)* — Absorbed shapes are appended **after** the core's own colliders.
 Offset every index by the core's own shape count, or a break removes the wrong shape and
@@ -98,7 +98,7 @@ centre of mass does not fight the camera and controls (R-2).
 > overlap permanently** — the joint holds it there forever. Measured: penetration events
 > at 48 bodies went from 52 (no latching) to **3594** (latching without ATT-6) to **16**
 > (latching with it). Without ATT-6, latching makes interpenetration *worse* than not
-> latching at all ([../../activity_log.md](../../activity_log.md) I-19).
+> latching at all (`activity_log.md` I-19).
 
 ## 4. Break
 
@@ -144,7 +144,7 @@ the mean.
 
 Constraints are retained as `attach_mode = Constraint` for the growing edge of a clump
 and anything that must break individually, so the hybrid this question anticipated is
-still available. See [../../activity_log.md](../../activity_log.md) I-24, I-26, I-27.
+still available. See `activity_log.md` I-24, I-26, I-27.
 
 ## 6. Events
 
