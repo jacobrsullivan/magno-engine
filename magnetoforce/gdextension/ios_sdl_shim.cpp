@@ -22,8 +22,13 @@
 // This is NOT engine code and nothing in MagnetoForce calls it. Delete it the moment the
 // template ships the symbols (activity_log I-56). Compiled on iOS only — see SConstruct.
 
+#include <godot_cpp/core/version.hpp>
 #include <string.h>
 #include <sys/sysctl.h>
+
+// Scoped to Godot 4.x where the iOS template archive references _SDL_IsIPad /
+// _SDL_IsAppleTV without linking SDL's uikit backend.
+#if GODOT_VERSION_MAJOR == 4
 
 namespace {
 
@@ -50,3 +55,5 @@ bool SDL_IsAppleTV(void) {
 }
 
 } // extern "C"
+
+#endif // GODOT_VERSION_MAJOR == 4

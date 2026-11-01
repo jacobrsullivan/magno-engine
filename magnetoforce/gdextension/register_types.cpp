@@ -1,8 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Jacob Sullivan
 // SPDX-License-Identifier: Apache-2.0
+#include "magneto_body.h"
 #include "magneto_field.h"
 
 #include <gdextension_interface.h>
+#include <godot_cpp/classes/dir_access.hpp>
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/core/defs.hpp>
 #include <godot_cpp/godot.hpp>
@@ -43,7 +45,9 @@ void initialize_magnetoforce(ModuleInitializationLevel p_level) {
 #ifdef MAGNETOFORCE_IOS_UNBUFFER_STDOUT
     magnetoforce_ios_unbuffer_stdout();
 #endif
+    DirAccess::make_dir_recursive_absolute("user://logs");
     GDREGISTER_CLASS(MagnetoField);
+    GDREGISTER_CLASS(MagnetoBody);
 }
 
 void uninitialize_magnetoforce(ModuleInitializationLevel p_level) {

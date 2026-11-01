@@ -13,11 +13,14 @@
 #define MAGNETO_FIELD_H
 
 #include <godot_cpp/classes/file_access.hpp>
+#include <godot_cpp/classes/immediate_mesh.hpp>
+#include <godot_cpp/classes/mesh_instance3d.hpp>
 #include <godot_cpp/classes/node3d.hpp>
 #include <godot_cpp/classes/physics_direct_space_state3d.hpp>
 #include <godot_cpp/classes/physics_shape_query_parameters3d.hpp>
 #include <godot_cpp/classes/shape3d.hpp>
 #include <godot_cpp/classes/sphere_shape3d.hpp>
+#include <godot_cpp/classes/standard_material3d.hpp>
 #include <godot_cpp/variant/rid.hpp>
 
 #include <unordered_map>
@@ -74,6 +77,13 @@ public:
     // struct defaults, so a measurement harness must treat the run as invalid rather
     // than record its numbers (activity_log I-65).
     bool   get_params_loaded() const { return params_loaded_; }
+
+    // PR-14 / TWIN-3: optional baked near-field LUT path. Empty uses the analytic
+    // two-pole model everywhere.
+    void set_lut_path(const String& p);
+    String get_lut_path() const { return lut_path_; }
+    bool get_lut_loaded() const { return lut_loaded_; }
+
     void set_core_body(const NodePath& p);
     NodePath get_core_body() const;
     void set_latching_enabled(bool v);
@@ -91,6 +101,27 @@ public:
     int get_emitters_active() const { return emitters_active_; }
     int get_emitters_culled() const { return emitters_culled_; }
 
+    // --- v0.2 pairwise body-to-body magnetism ---
+    void set_pairwise_enabled(bool v);
+    bool get_pairwise_enabled() const { return pairwise_enabled_; }
+    int get_pairwise_active() const { return pairwise_active_; }
+    int get_pairwise_culled() const { return pairwise_culled_; }
+
+    // --- 3D debug overlay (PR-12, AUTH-5, AUTH-7) ---
+    void set_debug_draw_enabled(bool v);
+    bool get_debug_draw_enabled() const { return debug_draw_enabled_; }
+
+    // --- parameter access & runtime fitting ---
+    void set_r_core(double v);
+    double get_r_core() const { return params_.r_core; }
+    double get_r_latch() const { return params_.R_latch; }
+    double get_r_phys() const { return params_.R_phys; }
+    double get_r_near() const { return params_.R_near; }
+    double get_r_field() const { return params_.R_field; }
+    double get_f_max() const { return params_.F_max; }
+    double get_tau_max() const { return params_.tau_max; }
+    void fit_parameters();
+
     // --- introspection, for tests and the debug overlay ---
     int get_body_count() const { return (int)ids_.size(); }
     int get_suppressed_count() const;
@@ -104,12 +135,22 @@ public:
     // 0c.1's assert: the force actually handed to the solver for body i.
     Vector3 get_applied_force(int i) const;
     Vector3 get_step_force(int i) const;
+    Vector3 get_step_torque(int i) const;
+    Vector3 get_body_position(int i) const;
+    int get_body_latch_state(int i) const;
+    int get_body_material(int i) const;
+    bool get_body_clamped(int i) const;
     double get_total_force_magnitude() const;
+    Vector3 sample_field_at(const Vector3& world_pos) const;
 
 protected:
     static void _bind_methods();
 
 private:
+    Transform3D get_core_transform() const;
+    Vector3 get_core_origin() const;
+    bool load_lut();
+    void prune_freed_bodies();
     void refresh_mirror();
     void apply_server_direct();
     void apply_node_callback();
@@ -121,6 +162,7 @@ private:
     void rebuild_core_mass();
     void carry_absorbed_bodies();
     void rebuild_emitters();
+    void update_debug_draw(const mf::Core& core);
 
     // --- SoA mirror. Allocated once, reused every tick (FS-12). ---
     std::vector<mf::Vec3>     pos_;
@@ -142,11 +184,15 @@ private:
     // PR-9: latched modules that contribute field. Rebuilt each tick from the latched
     // set, in stable order (FS-15). The core applies the cap; overflow is reported.
     std::vector<mf::Emitter>  emitters_;
+    std::vector<uint64_t>     standalone_emitters_;
     mf::Mode mode_ = mf::Mode::DC;
     double mode_time_ = 0.0;
     double ac_freq_ = 4.0;
     int emitters_active_ = 0;
     int emitters_culled_ = 0;
+    bool pairwise_enabled_ = true;
+    int pairwise_active_ = 0;
+    int pairwise_culled_ = 0;
     double core_base_mass_ = 0.0;        // ATT-4: mass before anything latched
     // The core owns collision shapes of its own (its sphere). Absorbed shapes are
     // appended AFTER them, so a compound index must be offset or removal deletes the
@@ -199,6 +245,15 @@ private:
     // still exactly one source of truth.
     String     params_path_ = "res://addons/magnetoforce/default.params";
     bool       params_loaded_ = false;
+
+    String     lut_path_ = "";
+    mf::Lut    lut_;
+    bool       lut_loaded_ = false;
+
+    bool       debug_draw_enabled_ = false;
+    MeshInstance3D* debug_mesh_instance_ = nullptr;
+    Ref<ImmediateMesh> debug_mesh_;
+    Ref<StandardMaterial3D> debug_mat_;
 
     double strength_ = 1.0;   // 0..1 player dial
     int    polarity_ = 1;     // +1 / -1

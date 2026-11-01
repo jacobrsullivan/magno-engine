@@ -60,10 +60,34 @@ int main() {
         const double h_min = MinBodyHalfExtent(p, dt);
         CHECK(h_min > 0.0, "MinBodyHalfExtent returned %g", h_min);
 
-        // PARAM-12: the core radius is fixed. Changing it is a decision, not a retune.
-        CHECK(std::fabs(p.r_core - 0.5) < 1e-9,
-              "r_core is %g, not the fixed 0.5 m (PARAM-12). Scaling the core kills "
-              "ATT-4: mass ratio goes as r^3 and is unfeelable by a 2 m core.", p.r_core);
+        // PARAM-12: core radius must sit strictly inside R_latch and exceed delta.
+        // Shipped default is 0.5 m; games that retune r_core pair it with FitParams().
+        CHECK(p.r_core > p.delta && p.r_core < p.R_latch,
+              "r_core (%g) must sit between delta (%g) and R_latch (%g)",
+              p.r_core, p.delta, p.R_latch);
+
+        // Verify that retuning r_core (e.g. to 1.0 m) and running FitParams() preserves
+        // PARAM-4 (saturation force coupling at R_latch) and PARAM-13 (absolute reach).
+        {
+            Params retuned = p;
+            retuned.r_core = 1.0;
+            retuned.R_latch = 1.5;
+            FitParams(retuned);
+            CHECK(std::fabs((retuned.R_latch + retuned.field_reach) - retuned.R_field) < 1e-9,
+                  "FitParams broke PARAM-13 on retuned r_core");
+            Core rc; rc.moment = retuned.moment_max;
+            Vec3 rx{retuned.R_latch + 1e-3, 0, 0}, rvel{}, rF{}, rT{};
+            Material rm = Material::Ferro;
+            double rvol = 2.7e-2, rrad = retuned.r_obj_ref;
+            bool rs = false, rcl = false;
+            Bodies rb; rb.position = &rx; rb.velocity = &rvel; rb.material = &rm;
+            rb.volume = &rvol; rb.radius = &rrad; rb.count = 1;
+            Out ro; ro.force = &rF; ro.torque = &rT; ro.suppressed = &rs; ro.clamped = &rcl;
+            MagnetoStep(1.0 / 60.0, rc, retuned, rb, ro);
+            const double rratio = mag(rF) / retuned.F_max;
+            CHECK(rratio > 0.8 && rratio <= 1.0,
+                  "FitParams force at R_latch on r_core=1.0 is %.3f of F_max", rratio);
+        }
 
         // PARAM-13: field reach is absolute, not proportional to the core.
         CHECK(std::fabs((p.R_latch + p.field_reach) - p.R_field) < 1e-9,

@@ -48,8 +48,17 @@ int main() {
     CHECK(err[0] == '\0', "loader set an error on success: %s", err);
 
     // 2. TWIN-7: small enough to ship. A LUT that is not shippable is not a LUT.
-    const size_t bytes = read_all(kGood).size();
+    const std::vector<unsigned char> raw_bytes = read_all(kGood);
+    const size_t bytes = raw_bytes.size();
     CHECK(bytes < 512 * 1024, "LUT is %zu bytes — too large to ship (TWIN-7)", bytes);
+    {
+        Lut mem_lut;
+        CHECK(LoadLutFromBytes(raw_bytes.data(), raw_bytes.size(), "<mem>", mem_lut, err,
+                               sizeof(err)),
+              "LoadLutFromBytes failed on valid buffer: %s", err);
+        CHECK(mem_lut.valid() && mem_lut.checksum == lut.checksum,
+              "LoadLutFromBytes produced mismatched LUT");
+    }
 
     // 3. The baked field is finite everywhere in the domain, and falls off with
     //    distance along the axis, which is the minimum sanity a bake must satisfy.

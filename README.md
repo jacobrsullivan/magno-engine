@@ -21,7 +21,7 @@ baking LUTs, and regression-testing clamps. They never ship in the mobile binary
 ## Layout
 
 ```
-activity_log.md Running record of implementation: steps, issues, remediations
+activity_log.md Maintainer's engineering log — local only, not published (see below)
 docs/           Governing documents — start at docs/README.md
 notes/          roadmap.md — active focus and trajectory
 game/           Godot 4.x project (host). scenes/ scripts/ addons/
@@ -90,13 +90,14 @@ radius, or solver islands — not to add fidelity.
 
 ## Status
 
-**All four phases (0–3) implemented and passing on desktop.** Every requirement that can
-be verified headlessly is verified. What remains needs hardware or a human: the
-pinned-device measurements, a playtest of clump handling (R-2), and the debug overlay's
-rendered surface (R-4).
+**All four phases (0–3) implemented, passing on desktop and on an iPhone 15 (A16)
+release build (2026-10-31).** Every requirement that can be verified headlessly is
+verified. What remains needs hardware or a human: a floor-class device for PERF-7, a
+playtest of clump handling (R-2), and the debug overlay's rendered surface (R-4).
 
 ```bash
-cd magnetoforce && make test                                 # headless core, 3 suites
+cd magnetoforce && make test                                 # headless core, 4 suites
+godot --headless --path game scenes/demo_playground.tscn     # interactive playground / self-test
 godot --headless --path game scenes/gate_0d.tscn             # Phase 0 exit criterion 1
 godot --headless --path game scenes/phase1_playable.tscn     # Phase 1 exit criterion
 godot --headless --path game scenes/phase2_modules.tscn      # Phase 2 exit criterion
@@ -105,22 +106,24 @@ godot --headless --path game scenes/phase3_verbs.tscn        # Phase 3 pulse / A
 
 | | |
 |---|---|
-| Headless field core (0b) | 58 + 800,326 + 16 checks green |
-| GDExtension integration (0c.1/0c.2) | applied force matches `MagnetoStep()` exactly; server-direct 1.50× faster |
+| Headless field core (0b) | 102 + 800,327 + 23 + 22 checks green |
+| GDExtension integration (0c.1/0c.2) | `MagnetoField` + `MagnetoBody`; applied force matches `MagnetoStep()` exactly; server-direct 1.50× faster |
 | Latching | implemented; clamp activation 100% → 2.6%; **zero settled penetration** |
-| Attachment | compound shapes; physics p95 12.55 → **3.30 ms** |
+| Attachment | compound shapes (visible meshes preserved, per-shape break impulse); physics p95 12.55 → **3.30 ms** |
 | **Exit criterion 1** | **PASS (desktop)** — p95 3.30 ms vs 5 ms; PR-5 5a–5e all pass |
 | **Exit criterion 2** | **PASS (desktop)** — p95 3.02 ms vs 5 ms |
-| **Phase 1 exit criterion** | **PASS (desktop)** — build a clump, 20→62 kg, reverse polarity, throw it |
+| **Phase 1 exit criterion** | **PASS (desktop)** — build a clump, 20→60 kg, reverse polarity (repels magnets, holds ferro), throw it |
 | **Phase 2 exit criterion** | **PASS (desktop)** — three modules that genuinely play differently |
-| Materials | all five classes implemented; every parameter now has a derivation |
+| **v0.2 Pairwise & Environmental Emitters** | **PASS (desktop)** — budgeted body-to-body magnet/ferro interactions (`pairwise_enabled`, `pairwise_max = 16`) + standalone `StaticBody3D`/`AnimatableBody3D` world emitters |
+| Materials | all five classes implemented; untagged bodies default to `Inert`; `MagnetoBody` child node infers shape geometry |
 | Emitter budget | hard cap verified (12 supplied ≡ 8); R-3 measured at 1.36×, not 9× |
 | **Phase 3** | **PASS (desktop)** — pulse peaks at exactly 3.00×; AC drives a free magnet 16× in 2 s |
-| LUT bake | genuine Magpylib bake, 64 KB, **refusal path verified** against 5 corruption modes |
+| LUT bake | genuine Magpylib bake (`hero_cylinder.lut`, 64 KB), wired into `FieldAt()` & `MagnetoField.lut_path`; refusal path verified |
+| Debug overlay & Playground | built-in 3D `ImmediateMesh` overlay (`debug_draw_enabled`) + interactive `scenes/demo_playground.tscn` |
 | Twin check | arcade model directionally honest — $r^{-3.31}$ vs Magpylib $r^{-3.06}$ |
 | Permanent magnets | implemented; $\tau_{\max}$ validated at last (188,660 samples) |
 | Clump scaling (ATT-Q3) | sub-linear — p95 1.26 / 1.32 / 2.12 / 4.25 ms at 8 / 16 / 32 / 64 bodies |
-| **Device gate (PERF-7)** | **NOT satisfied** — nothing has run on the pinned hardware |
+| **Device gate (PERF-7)** | **Measured, not satisfied** — iPhone 15 (A16) release build: 64 bodies at **2.92 ms of 6 ms**, 20-min soak flat. The A16 is above the pinned floor, so the gate still needs a floor-class device |
 | **Playtest (R-2)** | **NOT done** — ATT-4 now shifts mass and inertia, which is exactly what R-2 warns about |
 
 The gate's frame-time failure was solver-side — 40 fixed joints forming one constraint
@@ -128,17 +131,15 @@ island. **ATT-Q1 was settled on measured cost and compound shapes implemented**,
 physics p95 from 12.55 ms to 3.30 ms. MagnetoForce itself never exceeded ~29 µs against
 its 1000 µs budget.
 
-**Read the desktop pass with care.** Headroom is ~1.5× against the 5 ms budget on a
-machine plausibly 3–8× faster than the target, so criterion 1 is at genuine risk on real
-hardware. That is what the device run is for.
+**The desktop pass was read with care, and the device run confirmed it.** The 3–8×
+desktop-to-phone slowdown the gate was planned around measured 1.15–1.45× on an A16, and
+the whole suite holds roughly 2× headroom there in a release build after a 20-minute soak
+([docs/performance.md](docs/performance.md) §2b). The A16 is above the pinned floor, so
+the gate still wants a slower handset.
 
-Six rules were falsified by measurement during Phase 0 — five of them proposed here, all
-adopted on clean reasoning and killed by data. The list is in
-`activity_log.md`; it is the best argument for the headless-first,
-gate-early sequencing.
-
-Everything achievable without the pinned iOS device is done. Full record, including two
-rules that were falsified by measurement, is in `activity_log.md`.
+Six rules were falsified by measurement during Phase 0 — all adopted on clean reasoning
+and killed by data. Each is recorded where it bit, in the governing document it changed;
+that record is the best argument for the headless-first, gate-early sequencing.
 
 ### Two findings worth knowing before you read the specs
 
@@ -159,6 +160,13 @@ Fastest useful loop, needing neither Godot nor a device — four suites, ~800,00
 
 ```bash
 cd magnetoforce && make test
+```
+
+To build `template_debug` + `template_release` binaries and package a self-contained
+`addons/magnetoforce/` zip archive locally:
+
+```bash
+./scripts/package-addon.sh v0.2.0
 ```
 
 ## A note on `I-` citations

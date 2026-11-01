@@ -25,64 +25,59 @@ unsigned int fnv1a(const unsigned char* p, std::size_t n) {
 
 }  // namespace
 
-bool LoadLut(const char* path, Lut& lut, char* err, std::size_t err_len) {
+bool LoadLutFromBytes(const unsigned char* raw, std::size_t len, const char* source,
+                      Lut& lut, char* err, std::size_t err_len) {
     err[0] = '\0';
-    std::FILE* f = std::fopen(path, "rb");
-    if (!f) {
-        std::snprintf(err, err_len, "cannot open '%s'", path);
+    if (source == nullptr) source = "<memory>";
+    if (raw == nullptr || len < 32u) {
+        std::snprintf(err, err_len, "%s: header truncated", source);
         return false;
     }
+
     char magic[8];
     unsigned int version = 0, n_r = 0, n_z = 0, checksum = 0;
     float r_max = 0.0f, z_max = 0.0f;
-    bool ok = std::fread(magic, 1, 8, f) == 8 &&
-              std::fread(&version, 4, 1, f) == 1 &&
-              std::fread(&n_r, 4, 1, f) == 1 &&
-              std::fread(&n_z, 4, 1, f) == 1 &&
-              std::fread(&r_max, 4, 1, f) == 1 &&
-              std::fread(&z_max, 4, 1, f) == 1 &&
-              std::fread(&checksum, 4, 1, f) == 1;
-    if (!ok) {
-        std::snprintf(err, err_len, "%s: header truncated", path);
-        std::fclose(f);
-        return false;
-    }
+    std::memcpy(magic, raw, 8);
+    std::memcpy(&version, raw + 8, 4);
+    std::memcpy(&n_r, raw + 12, 4);
+    std::memcpy(&n_z, raw + 16, 4);
+    std::memcpy(&r_max, raw + 20, 4);
+    std::memcpy(&z_max, raw + 24, 4);
+    std::memcpy(&checksum, raw + 28, 4);
+
     if (std::memcmp(magic, kMagic, 8) != 0) {
-        std::snprintf(err, err_len, "%s: not a MagnetoForce LUT", path);
-        std::fclose(f);
+        std::snprintf(err, err_len, "%s: not a MagnetoForce LUT", source);
         return false;
     }
     if (version != kVersion) {
         std::snprintf(err, err_len, "%s: LUT version %u, runtime expects %u",
-                      path, version, kVersion);
-        std::fclose(f);
+                      source, version, kVersion);
         return false;
     }
     if (n_r < 2 || n_z < 2 || n_r > 4096 || n_z > 4096) {
-        std::snprintf(err, err_len, "%s: implausible grid %ux%u", path, n_r, n_z);
-        std::fclose(f);
+        std::snprintf(err, err_len, "%s: implausible grid %ux%u", source, n_r, n_z);
         return false;
     }
 
     const std::size_t count = (std::size_t)n_r * (std::size_t)n_z * 2u;
-    std::vector<float> data(count);
-    if (std::fread(data.data(), sizeof(float), count, f) != count) {
+    const std::size_t payload_bytes = count * sizeof(float);
+    if (len < 32u + payload_bytes) {
         std::snprintf(err, err_len, "%s: payload truncated (wanted %zu floats)",
-                      path, count);
-        std::fclose(f);
+                      source, count);
         return false;
     }
-    std::fclose(f);
+
+    std::vector<float> data(count);
+    std::memcpy(data.data(), raw + 32u, payload_bytes);
 
     // TWIN-5/TWIN-6: verify before committing anything. Refuse loudly.
     const unsigned int actual =
-        fnv1a(reinterpret_cast<const unsigned char*>(data.data()),
-              count * sizeof(float));
+        fnv1a(reinterpret_cast<const unsigned char*>(data.data()), payload_bytes);
     if (actual != checksum) {
         std::snprintf(err, err_len,
                       "%s: checksum mismatch (file 0x%08x, computed 0x%08x) - the bake "
                       "and the runtime are out of sync; re-run tools/bake_lut.py",
-                      path, checksum, actual);
+                      source, checksum, actual);
         return false;
     }
 
@@ -93,6 +88,28 @@ bool LoadLut(const char* path, Lut& lut, char* err, std::size_t err_len) {
     lut.checksum = checksum;
     lut.data.swap(data);
     return true;
+}
+
+bool LoadLut(const char* path, Lut& lut, char* err, std::size_t err_len) {
+    err[0] = '\0';
+    std::FILE* f = std::fopen(path, "rb");
+    if (!f) {
+        std::snprintf(err, err_len, "cannot open '%s'", path);
+        return false;
+    }
+    std::vector<unsigned char> bytes;
+    unsigned char buf[4096];
+    std::size_t n = 0;
+    while ((n = std::fread(buf, 1, sizeof(buf), f)) > 0) {
+        bytes.insert(bytes.end(), buf, buf + n);
+    }
+    const bool read_failed = (std::ferror(f) != 0);
+    std::fclose(f);
+    if (read_failed) {
+        std::snprintf(err, err_len, "error reading '%s'", path);
+        return false;
+    }
+    return LoadLutFromBytes(bytes.data(), bytes.size(), path, lut, err, err_len);
 }
 
 bool SampleLut(const Lut& lut, const Vec3& local, Vec3& out_B) {

@@ -126,12 +126,16 @@ func _physics_process(_delta: float) -> void:
 		Stage.REVERSE:
 			if _step - _t0 == 60:
 				_ferro_speed_on_reverse = _avg_speed(0, ferro_count)
+				var mag_speed := _avg_speed(ferro_count, ferro_count + magnet_count)
+				_magnet_repelled = int(_field.get_break_events()) > 0 or mag_speed > 0.5
 				# MAT-4: ferro must not fling. Its induced moment follows B, so
 				# reversal changes nothing about the direction of attraction.
-				print("[P1] REVERSE ferro avg speed %.2f m/s (must stay low, MAT-4)" % [
-					_ferro_speed_on_reverse])
+				print("[P1] REVERSE ferro avg speed %.2f m/s (must stay low, MAT-4), magnet repelled=%s" % [
+					_ferro_speed_on_reverse, str(_magnet_repelled)])
 				if _ferro_speed_on_reverse > 5.0:
 					_fail.append("REVERSE: ferro was flung by polarity reversal (MAT-4)")
+				if not _magnet_repelled:
+					_fail.append("REVERSE: permanent magnets did not break/repel on polarity reversal")
 			if _step - _t0 >= 240:
 				_stage = Stage.THROW
 				_t0 = _step

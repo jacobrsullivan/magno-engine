@@ -33,7 +33,8 @@ int main() {
     c.moment = p.moment_max;
 
     const double V_ref = 2.7e-2;  // 0.3 m reference cube, parameters.md §2
-    const double kMu0 = 4.0 * M_PI * 1.0e-7;
+    constexpr double kPi = 3.14159265358979323846;
+    const double kMu0 = 4.0 * kPi * 1.0e-7;
 
     // PARAM-4: a saturated body at R_latch feels exactly F_max.
     //   F = grad(m . B) with m = m_sat * Bhat  ->  |F| = m_sat * |grad|B||

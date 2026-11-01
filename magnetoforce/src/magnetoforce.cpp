@@ -8,6 +8,7 @@
 namespace mf {
 namespace {
 
+constexpr double kPi = 3.14159265358979323846;
 constexpr double kMu0Over4Pi = 1.0e-7;  // mu_0 / 4pi, exact by definition of mu_0
 
 inline Vec3 add(const Vec3& a, const Vec3& b) { return {a.x + b.x, a.y + b.y, a.z + b.z}; }
@@ -71,20 +72,15 @@ double ModulatedMoment(const Core& core, const Params& p) {
             double f = core.ac_freq_hz;
             if (f > p.ac_freq_max) f = p.ac_freq_max;
             if (f < 0.0) f = 0.0;
-            return core.moment * std::sin(2.0 * M_PI * f * core.time_s);
+            return core.moment * std::sin(2.0 * kPi * f * core.time_s);
         }
     }
     return core.moment;
 }
 
-// Two-pole source (FS-6, FS-7c). Poles sit on the sphere surface at +/- r_core along
-// the axis, so the pole separation is 2*r_core and the pole strength follows from
-// |m| = q * separation.
-// Returns the PHYSICAL field. The designer falloff exponent is applied to force
-// magnitude in MagnetoStep, not here — rescaling B leaves B continuous but makes its
-// gradient discontinuous, which showed up as a 47% force jump at R_near in the 0b.2
-// soak. See activity_log I-4.
-Vec3 FieldAt(const Core& core, const Params& p, const Vec3& x) {
+namespace {
+
+inline Vec3 twoPoleFieldAt(const Core& core, const Params& p, const Vec3& x) {
     const double sep = 2.0 * p.r_core;
     // FS-16: everything downstream sees the MODULATED moment, so pulse and AC need no
     // special handling anywhere else in the solver.
@@ -98,20 +94,56 @@ Vec3 FieldAt(const Core& core, const Params& p, const Vec3& x) {
 
     Vec3 b = poleField(x, north, q, r_floor);
     Vec3 s = poleField(x, south, -q, r_floor);
-    b = add(b, s);
+    return add(b, s);
+}
 
-    return b;
+}  // namespace
+
+// Two-pole source (FS-6, FS-7c), or optional baked near-field LUT (PR-14 / TWIN-3).
+// Poles sit on the sphere surface at +/- r_core along the axis, so the pole separation
+// is 2*r_core and the pole strength follows from |m| = q * separation.
+// Returns the PHYSICAL field. The designer falloff exponent is applied to force
+// magnitude in MagnetoStep, not here — rescaling B leaves B continuous but makes its
+// gradient discontinuous, which showed up as a 47% force jump at R_near in the 0b.2
+// soak. See activity_log I-4.
+Vec3 FieldAt(const Core& core, const Params& p, const Vec3& x) {
+    if (core.lut != nullptr && core.lut->valid()) {
+        const double ax_len = norm(core.axis);
+        const Vec3 w = (ax_len > 1e-12) ? scale(core.axis, 1.0 / ax_len) : Vec3{0.0, 1.0, 0.0};
+        const Vec3 helper = (std::fabs(w.x) < 0.9) ? Vec3{1.0, 0.0, 0.0} : Vec3{0.0, 1.0, 0.0};
+        Vec3 u = cross(helper, w);
+        const double u_len = norm(u);
+        if (u_len > 1e-12) u = scale(u, 1.0 / u_len);
+        const Vec3 v = cross(w, u);
+
+        const Vec3 d = sub(x, core.position);
+        const Vec3 local{dot(d, u), dot(d, v), dot(d, w)};
+        Vec3 b_local{};
+        if (SampleLut(*core.lut, local, b_local) && norm(b_local) > 0.0) {
+            Vec3 b_ref{};
+            if (SampleLut(*core.lut, Vec3{0.0, 0.0, core.lut->z_max}, b_ref) &&
+                std::fabs(b_ref.z) > 1e-12) {
+                const Vec3 ref_world = add(core.position, scale(w, core.lut->z_max));
+                const double b_ana_z = dot(twoPoleFieldAt(core, p, ref_world), w);
+                const double lut_scale = b_ana_z / b_ref.z;
+                const Vec3 b_world =
+                    add(add(scale(u, b_local.x), scale(v, b_local.y)), scale(w, b_local.z));
+                return scale(b_world, lut_scale);
+            }
+        }
+    }
+    return twoPoleFieldAt(core, p, x);
 }
 
 namespace {
 
 // ATT-1..ATT-9. Runs after forces are known, which is also where the host runs it
 // relative to the contact solve (tick step 5).
-void StepLatch(const Core& core, const Params& p, const Bodies& bodies, Out& out,
-               LatchIO& L) {
+void StepLatch(const Core& core, const Emitters* emitters, const Params& p,
+               const Bodies& bodies, Out& out, LatchIO& L) {
     const double latch_force_min = p.F_max * p.latch_force_frac;
     const double field_frac =
-        (p.moment_max > 0.0) ? std::fabs(core.moment) / p.moment_max : 0.0;
+        (p.moment_max > 0.0) ? std::fabs(ModulatedMoment(core, p)) / p.moment_max : 0.0;
     const bool field_collapsed = field_frac < p.break_field_frac;  // ATT-7
 
     for (std::size_t i = 0; i < bodies.count; ++i) {
@@ -148,14 +180,29 @@ void StepLatch(const Core& core, const Params& p, const Bodies& bodies, Out& out
                 }
                 break;
 
-            case Latch::Latched:
-                // ATT-7: field drop or an impulse above break force. Deterministic —
-                // no stochastic term anywhere in this predicate (ATT-8).
-                if (field_collapsed || impulse > p.break_impulse) {
+            case Latch::Latched: {
+                // ATT-7 / PR-7: field drop, impulse above break force, or polarity
+                // reversal causing repulsion on a fixed-moment permanent magnet.
+                // Deterministic — no stochastic term anywhere in this predicate (ATT-8).
+                bool polarity_repelled = false;
+                if (bodies.material && bodies.material[i] == Material::PermanentMagnet &&
+                    bodies.moment != nullptr) {
+                    const double rad = bodies.radius ? bodies.radius[i] : p.r_obj_ref;
+                    const double r_eff = std::fmax(r, p.r_core + rad - p.delta);
+                    const Vec3 d = sub(bodies.position[i], core.position);
+                    const Vec3 x_eff =
+                        (r > 0.0) ? add(core.position, scale(d, r_eff / r)) : bodies.position[i];
+                    const Vec3 B = FieldAt(core, emitters, p, x_eff);
+                    if (dot(bodies.moment[i], B) < 0.0) {
+                        polarity_repelled = true;
+                    }
+                }
+                if (field_collapsed || impulse > p.break_impulse || polarity_repelled) {
                     st = Latch::Released;
                     if (L.break_event) L.break_event[i] = 1;
                 }
                 break;
+            }
 
             case Latch::Released:
                 if (L.dwell[i] >= p.latch_dwell_ticks) {
@@ -196,6 +243,43 @@ Vec3 FieldAt(const Core& core, const Emitters* emitters, const Params& p,
     return b;
 }
 
+namespace {
+
+constexpr std::size_t kMaxPairwisePeers = 64;
+
+struct PeerEmitter {
+    std::size_t body_index = 0;
+    Vec3        position;
+    Vec3        axis;
+    double      moment = 0.0;
+    double      r_pole = 0.15;
+};
+
+inline Vec3 peerFieldAt(const PeerEmitter* peers, std::size_t peer_count,
+                        std::size_t self_idx, double self_rad, const Params& p,
+                        const Vec3& x) {
+    Vec3 b{};
+    for (std::size_t j = 0; j < peer_count; ++j) {
+        const PeerEmitter& pe = peers[j];
+        if (pe.body_index == self_idx) continue;
+        const Vec3 d = sub(x, pe.position);
+        const double r = norm(d);
+        if (r > p.R_field) continue;
+        // FS-3 softening at peer-to-peer contact surface.
+        const double r_eff = std::fmax(r, self_rad + pe.r_pole - p.delta);
+        const Vec3 x_eff = (r > 0.0) ? add(pe.position, scale(d, r_eff / r)) : x;
+        const double sep = 2.0 * pe.r_pole;
+        const double q = pe.moment / sep;
+        const Vec3 north = add(pe.position, scale(pe.axis, pe.r_pole));
+        const Vec3 south = sub(pe.position, scale(pe.axis, pe.r_pole));
+        b = add(b, add(poleField(x_eff, north, q, p.delta),
+                       poleField(x_eff, south, -q, p.delta)));
+    }
+    return b;
+}
+
+}  // namespace
+
 void MagnetoStep(double dt, const Core& core, const Params& p,
                  const Bodies& bodies, Out& out, LatchIO* latch,
                  const Emitters* emitters) {
@@ -209,6 +293,40 @@ void MagnetoStep(double dt, const Core& core, const Params& p,
         (p.emitter_max < 0) ? 0 : std::min(supplied, (std::size_t)p.emitter_max);
     out.emitters_active = (int)admitted;
     out.emitters_culled = (int)(supplied - admitted);
+
+    // v0.2: collect unlatched PermanentMagnet bodies for budgeted pairwise evaluation.
+    // Stack-allocated to preserve FS-12 (zero heap allocation in the hot loop).
+    PeerEmitter peers[kMaxPairwisePeers];
+    std::size_t peer_admitted = 0;
+    std::size_t peer_culled = 0;
+    const std::size_t peer_cap =
+        (p.pairwise_max <= 0 || p.pairwise_gain <= 0.0 || p.m_sat <= 0.0)
+            ? 0
+            : std::min((std::size_t)p.pairwise_max, kMaxPairwisePeers);
+    if (bodies.moment != nullptr && p.pairwise_gain > 0.0 && p.m_sat > 0.0) {
+        for (std::size_t j = 0; j < bodies.count; ++j) {
+            if (bodies.material[j] != Material::PermanentMagnet) continue;
+            const bool j_latched =
+                latch && latch->state && latch->state[j] == Latch::Latched;
+            if (j_latched) continue;
+            const double mm = norm(bodies.moment[j]);
+            if (!(mm > 0.0)) continue;
+            if (peer_admitted < peer_cap) {
+                PeerEmitter& pe = peers[peer_admitted++];
+                pe.body_index = j;
+                pe.position = bodies.position[j];
+                pe.axis = scale(bodies.moment[j], 1.0 / mm);
+                const double m_clamped = std::min(mm, p.m_sat);
+                pe.moment = m_clamped * (p.moment_max / p.m_sat) * p.pairwise_gain;
+                pe.r_pole = std::fmax(bodies.radius ? bodies.radius[j] : p.r_obj_ref,
+                                      p.delta);
+            } else {
+                ++peer_culled;
+            }
+        }
+    }
+    out.pairwise_active = (int)peer_admitted;
+    out.pairwise_culled = (int)peer_culled;
 
     for (std::size_t i = 0; i < bodies.count; ++i) {
         out.force[i] = Vec3{};
@@ -225,9 +343,9 @@ void MagnetoStep(double dt, const Core& core, const Params& p,
         const Vec3 d = sub(x, core.position);
         const double r = norm(d);
 
-        // Outside the designer radius: no force at all (FS-10 sibling; keeps the
-        // field bounded in space as well as magnitude).
-        if (r > p.R_field) continue;
+        // Outside the designer radius of the core and with no pairwise peers: early-out.
+        const bool in_core_field = (r <= p.R_field);
+        if (!in_core_field && peer_admitted == 0) continue;
 
         // FS-5, correctly: the field stops only once a CONSTRAINT actually owns the
         // body — i.e. once it is Latched. Suppressing on radius alone (the 0b
@@ -242,10 +360,16 @@ void MagnetoStep(double dt, const Core& core, const Params& p,
         }
 
         // FS-3: evaluate at an effective radius, never the mathematical origin.
-        const double r_eff = std::fmax(r, p.r_core + bodies.radius[i] - p.delta);
+        const double rad_i = bodies.radius ? bodies.radius[i] : p.r_obj_ref;
+        const double r_eff = std::fmax(r, p.r_core + rad_i - p.delta);
         const Vec3 x_eff = (r > 0.0) ? add(core.position, scale(d, r_eff / r)) : x;
 
-        const Vec3 B = FieldAt(core, emitters, p, x_eff);
+        const Vec3 B_core = in_core_field ? FieldAt(core, emitters, p, x_eff) : Vec3{};
+        const Vec3 B_peer =
+            (peer_admitted > 0)
+                ? peerFieldAt(peers, peer_admitted, i, rad_i, p, x)
+                : Vec3{};
+        const Vec3 B = add(B_core, B_peer);
         const double Bmag = norm(B);
         if (!(Bmag > 0.0)) continue;
 
@@ -270,13 +394,25 @@ void MagnetoStep(double dt, const Core& core, const Params& p,
         // MAT-7: diamagnetic. Weak force DOWN the gradient of B^2 — subtle push-off,
         // the mirror of ferro's up-gradient pull.
         if (mat == Material::Diamagnetic) {
-            const double h = 1.0e-3 * std::fmax(r_eff, p.delta);
+            const double h = 1.0e-3 * std::fmax(in_core_field ? r_eff : rad_i, p.delta);
             Vec3 g{};
             const Vec3 ax[3] = {{h, 0, 0}, {0, h, 0}, {0, 0, h}};
             double* gc[3] = {&g.x, &g.y, &g.z};
             for (int k = 0; k < 3; ++k) {
-                const Vec3 bp = FieldAt(core, emitters, p, add(x_eff, ax[k]));
-                const Vec3 bm = FieldAt(core, emitters, p, sub(x_eff, ax[k]));
+                const Vec3 bp_c =
+                    in_core_field ? FieldAt(core, emitters, p, add(x_eff, ax[k])) : Vec3{};
+                const Vec3 bm_c =
+                    in_core_field ? FieldAt(core, emitters, p, sub(x_eff, ax[k])) : Vec3{};
+                const Vec3 bp_p =
+                    (peer_admitted > 0)
+                        ? peerFieldAt(peers, peer_admitted, i, rad_i, p, add(x, ax[k]))
+                        : Vec3{};
+                const Vec3 bm_p =
+                    (peer_admitted > 0)
+                        ? peerFieldAt(peers, peer_admitted, i, rad_i, p, sub(x, ax[k]))
+                        : Vec3{};
+                const Vec3 bp = add(bp_c, bp_p);
+                const Vec3 bm = add(bm_c, bm_p);
                 *gc[k] = (dot(bp, bp) - dot(bm, bm)) / (2.0 * h);
             }
             Vec3 F = scale(g, -p.dia_gain * bodies.volume[i]);
@@ -301,7 +437,7 @@ void MagnetoStep(double dt, const Core& core, const Params& p,
         } else {
             // MAT-3/MAT-4: induced moment along B, clamped by saturation.
             //   m = clamp(chi * V * B / mu0, m_sat)
-            const double kMu0 = 4.0 * M_PI * 1.0e-7;
+            const double kMu0 = 4.0 * kPi * 1.0e-7;
             double m_scalar = p.chi * bodies.volume[i] * Bmag / kMu0;
             if (m_scalar > p.m_sat) m_scalar = p.m_sat;
             m_vec = scale(B, m_scalar / Bmag);
@@ -309,26 +445,39 @@ void MagnetoStep(double dt, const Core& core, const Params& p,
 
         // MAT-2: F = grad(m . B), one sample at the body origin, m held frozen.
         // Central differences; step tied to r_eff so it stays well-conditioned near
-        // contact. Analytic gradient is a 0c optimisation if profiling asks.
-        const double h = 1.0e-3 * std::fmax(r_eff, p.delta);
-        Vec3 F{};
-        {
+        // contact. Core field gradient is shaped by FS-7b; pairwise peer gradient stays
+        // physical and translation-invariant.
+        Vec3 F_core{};
+        if (in_core_field) {
+            const double h = 1.0e-3 * std::fmax(r_eff, p.delta);
             const Vec3 ax[3] = {{h, 0, 0}, {0, h, 0}, {0, 0, h}};
-            double* Fc[3] = {&F.x, &F.y, &F.z};
+            double* Fc[3] = {&F_core.x, &F_core.y, &F_core.z};
             for (int k = 0; k < 3; ++k) {
                 const Vec3 bp = FieldAt(core, emitters, p, add(x_eff, ax[k]));
                 const Vec3 bm = FieldAt(core, emitters, p, sub(x_eff, ax[k]));
                 *Fc[k] = (dot(m_vec, bp) - dot(m_vec, bm)) / (2.0 * h);
             }
         }
-        // FS-7b: designer falloff. Shape the MAGNITUDE beyond R_phys, leaving
-        // direction physical. The factor is exactly 1 at R_phys, so FS-7 continuity
-        // holds by construction.
         double shape = 1.0;
-        if (r > p.R_phys && p.falloff_comp != 0.0) {
+        if (in_core_field && r > p.R_phys && p.falloff_comp != 0.0) {
             shape = std::pow(r / p.R_phys, p.falloff_comp);
         }
-        F = scale(F, p.gain_attract * shape);
+
+        Vec3 F_peer{};
+        if (peer_admitted > 0) {
+            const double hp = 1.0e-3 * std::fmax(rad_i, p.delta);
+            const Vec3 axp[3] = {{hp, 0, 0}, {0, hp, 0}, {0, 0, hp}};
+            double* Fp[3] = {&F_peer.x, &F_peer.y, &F_peer.z};
+            for (int k = 0; k < 3; ++k) {
+                const Vec3 bp =
+                    peerFieldAt(peers, peer_admitted, i, rad_i, p, add(x, axp[k]));
+                const Vec3 bm =
+                    peerFieldAt(peers, peer_admitted, i, rad_i, p, sub(x, axp[k]));
+                *Fp[k] = (dot(m_vec, bp) - dot(m_vec, bm)) / (2.0 * hp);
+            }
+        }
+
+        Vec3 F = scale(add(scale(F_core, shape), F_peer), p.gain_attract);
 
         // tau = m x B (MAT/PR-10 alignment term).
         Vec3 T = scale(cross(m_vec, B), p.gain_align);
@@ -343,7 +492,9 @@ void MagnetoStep(double dt, const Core& core, const Params& p,
         out.torque[i] = T;
     }
 
-    if (latch && latch->state && latch->dwell) StepLatch(core, p, bodies, out, *latch);
+    if (latch && latch->state && latch->dwell) {
+        StepLatch(core, emitters, p, bodies, out, *latch);
+    }
 }
 
 }  // namespace mf

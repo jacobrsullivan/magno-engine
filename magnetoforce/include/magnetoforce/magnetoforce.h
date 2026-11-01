@@ -71,6 +71,11 @@ struct Params {
     // FS-13: hard cap on active emitters. Cost is O(E*N), so this is a cap, not a
     // guideline (R-3). Modules beyond it keep their collision mass and stop emitting.
     int    emitter_max = 8;
+    // v0.2: hard cap and coupling gain for pairwise body-to-body permanent-magnet
+    // evaluation. Up to pairwise_max unlatched PermanentMagnet bodies emit two-pole
+    // fields onto peer bodies each tick; set pairwise_gain = 0.0 to disable.
+    int    pairwise_max  = 16;
+    double pairwise_gain = 0.35;
     // FS-17: AC frequency ceiling. Kept well below the 60 Hz step so modulation cannot
     // alias against the fixed tick — at 8 Hz there are 7.5 samples per cycle.
     double ac_freq_max = 8.0;
@@ -122,6 +127,7 @@ enum class Mode : int {
 };
 
 // The player-driven core (PR-2).
+struct Lut;
 struct Core {
     Vec3   position;
     Vec3   axis   = {0.0, 1.0, 0.0};  // unit m-hat
@@ -134,6 +140,11 @@ struct Core {
     double time_s      = 0.0;   // seconds since the mode began; host advances it
     double ac_freq_hz  = 4.0;   // AC only; clamped to Params::ac_freq_max (FS-17)
     double pulse_tau_s = 0.15;  // Pulse only; decay constant of the envelope
+
+    // Optional baked axisymmetric near-field lookup table (PR-14 / TWIN-3).
+    // When non-null and valid, FieldAt samples the LUT inside its (r_max, z_max)
+    // domain and smoothly falls back to the two-pole analytic model outside it.
+    const Lut* lut     = nullptr;
 };
 
 // Struct-of-arrays body state. Caller owns the storage (architecture.md §4).
@@ -173,6 +184,9 @@ struct Out {
     // a silent degradation — the debug overlay reads these (AUTH-5).
     int   emitters_active = 0;
     int   emitters_culled = 0;
+    // v0.2: pairwise permanent-magnet budget outcome.
+    int   pairwise_active = 0;
+    int   pairwise_culled = 0;
 
     Vec3* force  = nullptr;
     Vec3* torque = nullptr;
@@ -209,6 +223,11 @@ struct Lut {
 // truncated payload, or checksum mismatch. Never partially loads.
 bool LoadLut(const char* path, Lut& lut, char* err, std::size_t err_len);
 
+// Same loader fed from memory, for callers that read through Godot's FileAccess inside
+// an exported .pck archive (activity_log I-65).
+bool LoadLutFromBytes(const unsigned char* data, std::size_t len, const char* source,
+                      Lut& lut, char* err, std::size_t err_len);
+
 // Bilinear sample of the baked field at a point in the hero magnet's LOCAL frame.
 // Outside the baked domain it returns false so the caller can fall back to the
 // analytic model rather than silently extrapolating.
@@ -235,6 +254,11 @@ bool LoadParams(const char* path, Params& p, char* err, std::size_t err_len);
 // exported .pck, which only Godot's FileAccess can read (activity_log I-65).
 bool LoadParamsFromText(const char* text, const char* source, Params& p, char* err,
                         std::size_t err_len);
+
+// Solve the derived constants (R_phys, R_field, tau_max, m_sat, chi, falloff_comp,
+// sigma) in-place from the authored geometry and force targets in p, following the
+// derivation rules in docs/subsystems/parameters.md §3-4.
+void FitParams(Params& p);
 
 // PARAM-11: minimum body half-extent for the current impact speed and tick rate.
 //   h_min = 0.45 * v_impact * dt / k_max

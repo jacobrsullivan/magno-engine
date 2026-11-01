@@ -1,0 +1,34 @@
+# SPDX-FileCopyrightText: 2026 Jacob Sullivan
+# SPDX-License-Identifier: Apache-2.0
+#
+# Headless core suites (TWIN-8, TWIN-9, PARAM-10): the clamp regression must run in CI so
+# a retune that violates FS-4 fails the build rather than shipping. No Godot, no device.
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  headless:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and run the four suites
+        run: make -C magnetoforce test
+
+  gdextension:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout godot-cpp (4.5)
+        run: git clone --depth 1 --branch 4.5 https://github.com/godotengine/godot-cpp.git .godot-cpp
+      - name: Install SCons
+        run: pip install 'SCons==4.11.0'
+      - name: Build GDExtension (Linux x86_64)
+        run: scons -C magnetoforce platform=linux target=template_debug -j4

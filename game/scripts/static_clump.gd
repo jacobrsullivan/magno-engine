@@ -9,8 +9,6 @@ extends Node3D
 ## never modelled (risks.md R-5).
 ##
 ## Kept permanently as the performance regression fixture (PERF-12).
-##
-## STATUS: written, NEVER RUN. No Godot install and no device (activity_log I-1).
 
 @export var compound_bodies: int = 32
 @export var free_cubes: int = 40
@@ -143,11 +141,8 @@ func _process(delta: float) -> void:
 		print("[0a.3] Per implementation-plan.md §4: cap clump size (ATT-Q3) and")
 		print("[0a.3] bias ATT-Q1 toward compound-over-constraints.")
 	suite_done = true
-	# The device suite runs every scene in a single launch, so a scene must not
-	# take the whole app down with it. Standalone behaviour is unchanged (I-61).
+	# Standalone, this scene IS the app and quitting is how it ends, carrying a
+	# pass/fail exit code. Under the device suite it must not take the whole process
+	# down - every scene after it would be lost (activity_log I-61).
 	if not Engine.has_meta("magno_suite"):
-		# Standalone, this scene IS the app and quitting is how it ends, carrying a
-		# pass/fail exit code. Under the device suite it must not take the whole process
-		# down - every scene after it would be lost (activity_log I-61).
-		if not Engine.has_meta("magno_suite"):
-			get_tree().quit()
+		get_tree().quit()

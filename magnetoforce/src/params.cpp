@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "magnetoforce/magnetoforce.h"
 
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -10,11 +11,23 @@
 namespace mf {
 namespace {
 
+constexpr double kPi = 3.14159265358979323846;
+
+double vecMag(const Vec3& v) { return std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z); }
+
+double gradBmag(const Core& c, const Params& p, double r) {
+    const double h = 1e-6 * r;
+    const double a = vecMag(FieldAt(c, p, Vec3{r + h, 0, 0}));
+    const double b = vecMag(FieldAt(c, p, Vec3{r - h, 0, 0}));
+    return std::fabs(a - b) / (2.0 * h);
+}
+
 struct Field { const char* key; double Params::*member; };
 struct IntField { const char* key; int Params::*member; };
 
 const IntField kIntFields[] = {
-    {"emitter_max", &Params::emitter_max},
+    {"emitter_max",  &Params::emitter_max},
+    {"pairwise_max", &Params::pairwise_max},
 };
 
 const Field kFields[] = {
@@ -42,6 +55,7 @@ const Field kFields[] = {
     {"overlap_k_max",    &Params::overlap_k_max},
     {"sigma",            &Params::sigma},
     {"dia_gain",         &Params::dia_gain},
+    {"pairwise_gain",    &Params::pairwise_gain},
 };
 
 char* trim(char* s) {
@@ -145,6 +159,81 @@ bool LoadParams(const char* path, Params& p, char* err, std::size_t err_len) {
         return false;
     }
     return LoadParamsFromText(text.c_str(), path, p, err, err_len);
+}
+
+void FitParams(Params& p) {
+    if (p.R_latch <= p.r_core) p.R_latch = 1.5 * p.r_core;
+    p.R_phys = 1.5 * p.R_latch;
+    p.R_field = p.R_latch + p.field_reach;
+    p.tau_max = p.F_max * p.r_obj_ref;
+
+    Core c;
+    c.moment = p.moment_max;
+
+    const double edge = 2.0 * p.r_obj_ref;
+    const double V_ref = edge * edge * edge;  // 0.3 m reference cube when r_obj_ref = 0.15
+    const double kMu0 = 4.0 * kPi * 1.0e-7;
+
+    // PARAM-4: a saturated body at R_latch feels F_max.
+    const double gB = gradBmag(c, p, p.R_latch);
+    if (gB > 0.0) p.m_sat = p.F_max / gB;
+
+    // Saturation onset at R_phys = 1.5 * R_latch: chi * V * |B| / mu0 = m_sat.
+    const double B_onset = vecMag(FieldAt(c, p, Vec3{p.R_phys, 0, 0}));
+    if (V_ref * B_onset > 0.0) p.chi = p.m_sat * kMu0 / (V_ref * B_onset);
+
+    // FS-7b: solve compensation exponent across [R_phys, R_field].
+    p.falloff_comp = 0.0;
+    auto Fmag = [&](double r) {
+        Vec3 x{r, 0, 0}, vel{}, F{}, T{};
+        Material m = Material::Ferro;
+        double vol = V_ref, rad = p.r_obj_ref;
+        bool s2 = false, cl = false;
+        Bodies b;
+        b.position = &x;
+        b.velocity = &vel;
+        b.material = &m;
+        b.volume = &vol;
+        b.radius = &rad;
+        b.count = 1;
+        Out o;
+        o.force = &F;
+        o.torque = &T;
+        o.suppressed = &s2;
+        o.clamped = &cl;
+        MagnetoStep(1.0 / 60.0, c, p, b, o);
+        return vecMag(F);
+    };
+    const double f_lo = Fmag(p.R_phys);
+    const double f_hi = Fmag(p.R_field);
+    if (f_lo > 0.0 && f_hi > 0.0 && p.R_field > p.R_phys) {
+        const double n_meas = std::log(f_lo / f_hi) / std::log(p.R_field / p.R_phys);
+        p.falloff_comp = n_meas - p.falloff_p;
+    }
+
+    // MAT-5: conductive ring entering at 3 m/s loses half its speed over 1 m.
+    const double m_ring = 2.5;
+    const double V_ring = 0.02;
+    const double v_in = 3.0, target = 1.5, span = 1.0;
+    auto speed_after = [&](double sigma) {
+        double r = p.R_phys + span, v = v_in;
+        const double dt2 = 1.0 / 2000.0;
+        while (r > p.R_phys && v > 1e-6) {
+            const Vec3 B = FieldAt(c, p, Vec3{r, 0, 0});
+            const double B2 = B.x * B.x + B.y * B.y + B.z * B.z;
+            const double a = sigma * V_ring * B2 * v / m_ring;
+            v -= a * dt2;
+            r -= v * dt2;
+        }
+        return v;
+    };
+    double lo = 1.0e6, hi = 1.0e16;
+    for (int it = 0; it < 80; ++it) {
+        const double mid = std::sqrt(lo * hi);
+        if (speed_after(mid) > target) lo = mid;
+        else hi = mid;
+    }
+    p.sigma = std::sqrt(lo * hi);
 }
 
 }  // namespace mf

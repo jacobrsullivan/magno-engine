@@ -450,5 +450,155 @@ int main() {
               "DC moment changed with time: %g", ModulatedMoment(dc, p));
     }
 
+    // 21. PR-7 / ATT-7: reversing core polarity breaks a latched PermanentMagnet
+    //     whose moment now opposes B, while a latched Ferro body stays latched (MAT-4).
+    {
+        Vec3 x{0.0, p.R_latch, 0.0};
+        Vec3 vel{};
+        double vol = 0.027, rad = 0.15;
+        unsigned char touching = 1;
+        Vec3 m_pos{0.0, 1.2e6, 0.0};
+
+        Core rev = c;
+        rev.moment = -c.moment;  // reverse polarity along -y
+
+        // (a) PermanentMagnet aligned with +y breaks when core flips to -y.
+        Material mat_pm = Material::PermanentMagnet;
+        Bodies bpm;
+        bpm.position = &x; bpm.velocity = &vel; bpm.material = &mat_pm;
+        bpm.volume = &vol; bpm.radius = &rad; bpm.moment = &m_pos;
+        bpm.contacting = &touching; bpm.count = 1;
+        Vec3 F{}, T{}; bool sup = false, cl = false;
+        Out o; o.force = &F; o.torque = &T; o.suppressed = &sup; o.clamped = &cl;
+        Latch st = Latch::Latched; int dwell = 10;
+        unsigned char le = 0, be = 0;
+        LatchIO L; L.state = &st; L.dwell = &dwell;
+        L.latch_event = &le; L.break_event = &be;
+        MagnetoStep(1.0 / 60.0, rev, p, bpm, o, &L);
+        CHECK(st == Latch::Released && be == 1,
+              "latched PermanentMagnet did not break on polarity reversal");
+
+        // (b) Ferro body does NOT break on polarity reversal (MAT-4).
+        Material mat_fe = Material::Ferro;
+        Bodies bfe = bpm;
+        bfe.material = &mat_fe;
+        st = Latch::Latched; dwell = 10; le = 0; be = 0;
+        MagnetoStep(1.0 / 60.0, rev, p, bfe, o, &L);
+        CHECK(st == Latch::Latched && be == 0,
+              "latched Ferro body broke on polarity reversal (violates MAT-4)");
+    }
+
+    // 22. PR-14 / TWIN-3: when Core::lut is attached, FieldAt samples the baked
+    //     near-field inside the LUT domain and falls back to the analytic model outside.
+    {
+        Lut lut;
+        char err[256] = {0};
+        const bool ok = LoadLut("params/hero_cylinder.lut", lut, err, sizeof(err));
+        CHECK(ok, "failed to load hero_cylinder.lut in test_analytic: %s", err);
+        if (ok) {
+            Core cl = c;
+            cl.lut = &lut;
+            // Inside LUT domain (r = 0.8, y = 0.2): differs from pure spherical two-pole
+            // because the baked source is a 0.4x0.6m cylinder.
+            const Vec3 inside{0.8, 0.2, 0.0};
+            const Vec3 b_lut = FieldAt(cl, p, inside);
+            const Vec3 b_ana = FieldAt(c, p, inside);
+            CHECK(mag(b_lut) > 0.0, "LUT FieldAt returned zero inside domain");
+            CHECK(std::fabs(mag(b_lut) - mag(b_ana)) > 1e-9,
+                  "LUT FieldAt did not differ from analytic inside cylinder near-field");
+
+            // At the axial reference boundary (0, z_max, 0): matches analytic smoothly.
+            const Vec3 edge{0.0, lut.z_max, 0.0};
+            const Vec3 b_edge_lut = FieldAt(cl, p, edge);
+            const Vec3 b_edge_ana = FieldAt(c, p, edge);
+            CHECK(std::fabs(b_edge_lut.y - b_edge_ana.y) <= 1e-6 * std::fabs(b_edge_ana.y),
+                  "LUT axial boundary mismatch: %g vs %g", b_edge_lut.y, b_edge_ana.y);
+
+            // Outside LUT domain: exact analytic fallback.
+            const Vec3 outside{lut.r_max * 1.5, 0.0, 0.0};
+            const Vec3 b_out_lut = FieldAt(cl, p, outside);
+            const Vec3 b_out_ana = FieldAt(c, p, outside);
+            CHECK(b_out_lut.x == b_out_ana.x && b_out_lut.y == b_out_ana.y &&
+                  b_out_lut.z == b_out_ana.z,
+                  "LUT FieldAt did not fall back to analytic outside LUT domain");
+        }
+    }
+
+    // 23. v0.2 Pairwise body-to-body magnetism: with the player Core OFF (moment = 0),
+    //     two free PermanentMagnets attract head-to-tail (N-S), repel head-to-head (N-N)
+    //     with Newton-3rd-law symmetry, and a free PermanentMagnet attracts nearby Ferro.
+    {
+        Core off_core = c;
+        off_core.moment = 0.0;
+
+        Vec3 pos[2] = {{-0.3, 0.0, 0.0}, {0.3, 0.0, 0.0}};
+        Vec3 vel[2] = {{}, {}};
+        Material mat[2] = {Material::PermanentMagnet, Material::PermanentMagnet};
+        double vol[2] = {0.027, 0.027};
+        double rad[2] = {0.15, 0.15};
+        Vec3 mom[2] = {{1.2e6, 0.0, 0.0}, {1.2e6, 0.0, 0.0}};  // head-to-tail along +x
+        Vec3 F[2] = {{}, {}};
+        Vec3 T[2] = {{}, {}};
+        bool sup[2] = {false, false};
+        bool cl[2] = {false, false};
+
+        Bodies b;
+        b.position = pos; b.velocity = vel; b.material = mat;
+        b.volume = vol; b.radius = rad; b.moment = mom; b.count = 2;
+        Out o;
+        o.force = F; o.torque = T; o.suppressed = sup; o.clamped = cl;
+
+        MagnetoStep(1.0 / 60.0, off_core, p, b, o);
+        CHECK(o.pairwise_active == 2 && o.pairwise_culled == 0,
+              "expected 2 active pairwise magnets, got %d/%d",
+              o.pairwise_active, o.pairwise_culled);
+        CHECK(F[0].x > 0.0 && F[1].x < 0.0,
+              "head-to-tail free magnets did not attract: F0.x=%g F1.x=%g", F[0].x, F[1].x);
+        CHECK(std::fabs(F[0].x + F[1].x) < 1e-6 * std::fmax(1.0, std::fabs(F[0].x)),
+              "pairwise magnet forces violate Newton 3rd law: %g vs %g", F[0].x, F[1].x);
+
+        // Flip second magnet to oppose (-x): North-to-North -> mutual repulsion.
+        mom[1] = {-1.2e6, 0.0, 0.0};
+        MagnetoStep(1.0 / 60.0, off_core, p, b, o);
+        CHECK(F[0].x < 0.0 && F[1].x > 0.0,
+              "head-to-head free magnets did not repel: F0.x=%g F1.x=%g", F[0].x, F[1].x);
+
+        // Second body is Ferro: attracted toward the free PermanentMagnet at (-0.3, 0, 0).
+        mat[1] = Material::Ferro;
+        MagnetoStep(1.0 / 60.0, off_core, p, b, o);
+        CHECK(F[1].x < 0.0,
+              "free Ferro body was not attracted toward free PermanentMagnet: F1.x=%g",
+              F[1].x);
+    }
+
+    // 24. v0.2 Pairwise budget cap (pairwise_max): overflow is counted, not silent.
+    {
+        Core off_core = c;
+        off_core.moment = 0.0;
+        constexpr int N = 20;
+        Vec3 pos[N], vel[N], mom[N], F[N], T[N];
+        Material mat[N];
+        double vol[N], rad[N];
+        bool sup[N], cl[N];
+        for (int k = 0; k < N; ++k) {
+            pos[k] = {0.5 * k, 0.0, 0.0};
+            vel[k] = {};
+            mat[k] = Material::PermanentMagnet;
+            vol[k] = 0.027;
+            rad[k] = 0.15;
+            mom[k] = {0.0, 1.0e6, 0.0};
+        }
+        Bodies b;
+        b.position = pos; b.velocity = vel; b.material = mat;
+        b.volume = vol; b.radius = rad; b.moment = mom; b.count = N;
+        Out o;
+        o.force = F; o.torque = T; o.suppressed = sup; o.clamped = cl;
+        MagnetoStep(1.0 / 60.0, off_core, p, b, o);
+        CHECK(o.pairwise_active == p.pairwise_max &&
+              o.pairwise_culled == N - p.pairwise_max,
+              "pairwise budget cap failed: active=%d culled=%d (cap=%d)",
+              o.pairwise_active, o.pairwise_culled, p.pairwise_max);
+    }
+
     return report("0b.1 analytic");
 }

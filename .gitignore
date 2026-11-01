@@ -11,6 +11,7 @@ game/export_presets.cfg
 # GDExtension build artifacts
 magnetoforce/build/
 game/addons/magnetoforce/bin/
+dist/
 magnetoforce/.sconsign.dblite
 *.o
 *.os
@@ -35,6 +36,7 @@ tools/__pycache__/
 # the addon copy, so a hand-edit of either file would diverge silently and no device run
 # would notice (activity_log I-65).
 game/addons/magnetoforce/default.params
+game/addons/magnetoforce/hero_cylinder.lut
 
 # Editor and manual backups
 *.bak

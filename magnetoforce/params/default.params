@@ -70,6 +70,8 @@ dia_gain      = 2.0e10
 # Hard cap, not a guideline: cost is O(E*N). Modules beyond it keep collision mass
 # and stop emitting, and the overflow is reported rather than silently dropped.
 emitter_max   = 8
+pairwise_max  = 16
+pairwise_gain = 0.35
 
 # --- gains (§3) ---
 gain_attract  = 1.0
