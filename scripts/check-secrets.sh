@@ -85,7 +85,7 @@ if [ "$fail" -ne 0 ]; then
 
   COMMIT BLOCKED. Remove the value, or abbreviate it the way
   docs/device-runbook.md does. Real device UDIDs belong in the private fleet
-  record (operations/fleet/ios-devices.md), not here.
+  record kept outside this repository, not here.
 
   If this is a false positive: git commit --no-verify
 MSG

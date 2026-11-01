@@ -58,40 +58,21 @@ for the soak and the device.** The whole suite runs on an A16 release build at r
 and a handset at or below the performance floor. Both are procurement and patience, not
 engineering — which is the best place for the remaining risk to sit.
 
-## Next: the iOS run
+## Next
 
-**Hardware is in place.** Both iPhones are USB-attached to `bobs-mac-mini` (Tailscale,
-64 GB, 3.3 TB free); `libimobiledevice` is installed there, giving device detection and
-`idevicesyslog` capture **without Xcode**. The whole run is drivable remotely over SSH.
+**The iOS run is done; what remains is a device and a decision.**
 
-**Xcode 27.2 is installed on bobs-mac-mini and the iOS extension builds.** `I-39 closed`
-— the `.a` filename guessed blind in August matches the real build exactly. Staged there
-with no sudo needed: project, godot-cpp, SCons, the built iOS GDExtension, Godot 4.7.2
-(identical build to the Air), 1.2 GB export templates, and an iOS export preset.
-
-**Two things still need you**, both one-offs:
-
-```
-ssh -t bobs-mac-mini "sudo xcode-select -s /Applications/Xcode-27.2.0.app"
-```
-
-and a signing certificate — Xcode → Settings → Accounts → add Apple ID (GUI, once;
-`security find-identity` reports 0 valid identities). Then the device run is mine.
-
-
-
-**Xcode is missing on every machine.** Command Line Tools have no
-`iphoneos` SDK. Plus a one-time GUI pass for signing, and keychain unlock for `codesign`
-over SSH. Checklist: [docs/device-runbook.md](../docs/device-runbook.md).
-
-**The phones are not the floor.** The A11 iPhone 8 Plus *would* have been the lower
-bracket, but Xcode 27.2 cannot deploy to it (I-55); iPhone 15 (A16) is *faster* than the
-A15 SE this project pins. (The iPhone 6 Plus named in earlier revisions of this note is
-no longer attached — do not plan around it.)
-So the run is a **strong negative test and a weak positive one** — a failure on an A16 is
-decisive, a pass says little about a Snapdragon 7-series, and **a pass cannot close
-PERF-7** (I-40).
-
-**Expect it to be tight even so.** Desktop headroom at 64 bodies is ~15%. The response to
-a failure is pre-agreed: reduce body count, radius, or solver islands — never fidelity.
+- **PERF-7 needs a floor-class handset.** The A11 iPhone 8 Plus cannot be deployed to
+  from Xcode 27.2 (I-55) and the iPhone 15 (A16) is faster than the pinned A15 SE, so the
+  A16 pass is a strong negative test and a weak positive one and cannot close PERF-7
+  (I-40). Options: an A15-class iPhone, or the Snapdragon 7-series Android the spec
+  already calls for. Each rebuild on iOS still needs one GUI signing press on the build
+  host ([docs/device-runbook.md](../docs/device-runbook.md)).
+- **One clean 21-minute soak** on the hardened build to replace the 19-of-20-bucket
+  artifact (I-76).
+- **Open-source readiness.** The repo is intended to go public once it is useful to game
+  builders beyond MagnetoCore. The gap list and the suggested order are in
+  [open-source-readiness.md](open-source-readiness.md): a playable demo scene, visible
+  latched bodies, inert-by-default untagged bodies, typed body authoring, a relaxed
+  `r_core` CI assertion, and Linux/Windows/Android extension entries.
 

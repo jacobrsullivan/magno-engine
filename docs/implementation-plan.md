@@ -1,7 +1,8 @@
 # MagnetoCore — Implementation Plan
 
-**Status: Phase 0 CLOSED on desktop 2026-08-23.** Both exit criteria pass; the pinned-device
-run (PERF-7) is the one outstanding item. Full record: `activity_log.md`.
+**Status: Phase 0 CLOSED on desktop 2026-08-23, and both criteria pass on an iPhone 15
+(A16) release build 2026-10-31** ([performance.md](performance.md) §2b). PERF-7 still
+needs a floor-class device; the A16 is above the pinned floor. Full record: `activity_log.md`.
 
 | Step | Status |
 |---|---|
@@ -75,8 +76,8 @@ Pure Godot + Jolt. If this fails, no field engineering is wasted.
 | Step | Kind | Box | Output |
 |---|---|---|---|
 | **0a.1** Godot 4.x + Jolt project, empty scene, running on the pinned iOS device | Build | 1d | It launches on device |
-| **0a.2** Contact-authority probe: two bodies in contact, ramp a synthetic force, find where penetration exceeds slop | **Spike** | 1d | **One number** — the real ceiling FS-4 clamps against. Scene written (`game/scenes/probe_contact_authority.tscn`), never run |
-| **0a.3** Static clump: hand-authored 32-body compound + 40 free cubes, post-thermal-soak | Build | 1d | Frame time. **Phase 0 exit criterion 2.** Scene written (`game/scenes/static_clump.tscn`), never run |
+| **0a.2** Contact-authority probe: two bodies in contact, ramp a synthetic force, find where penetration exceeds slop | **Spike** | 1d | **One number** — the real ceiling FS-4 clamps against (`game/scenes/probe_contact_authority.tscn`, measured ≥ 10 MN) |
+| **0a.3** Static clump: hand-authored 32-body compound + 40 free cubes, post-thermal-soak | Build | 1d | Frame time. **Phase 0 exit criterion 2** (`game/scenes/static_clump.tscn`) |
 
 0a.2 replaces the *derived* assumption in PARAM-3 with a measured value. Keep the scene
 file and the number; no harness, no abstraction.

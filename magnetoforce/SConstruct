@@ -13,6 +13,7 @@ sources = [
     "src/params.cpp",
     "src/lut.cpp",          # PR-14 LUT loader — was missing, so the baked hero field
                             # was unreachable from the game (activity_log I-38)
+    "gdextension/magneto_body.cpp",
     "gdextension/magneto_field.cpp",
     "gdextension/register_types.cpp",
 ]
@@ -20,16 +21,14 @@ sources = [
 target_dir = "../game/addons/magnetoforce/bin/"
 addon_dir = "../game/addons/magnetoforce/"
 
-# Ship the parameter sheet into the addon, next to the binary, as a BUILD OUTPUT.
-#
-# It has to live under res:// or it cannot be exported: the old runtime default pointed
-# at "res://../magnetoforce/params/default.params", which escapes the project root, so
-# on iOS the sheet was simply absent and every scene silently ran on the compiled struct
-# defaults (activity_log I-65). Copying rather than keeping a second checked-in sheet
-# keeps magnetoforce/params/default.params the single source of truth - a hand-edited
-# duplicate under game/ would drift and no device run would notice.
+# Ship the parameter sheet and baked hero LUT into the addon, next to the binary, as
+# BUILD OUTPUTS so they live under res:// and are exported into .pck archives (I-65).
 params_sheet = env.Command(
     addon_dir + "default.params", "params/default.params",
+    Copy("$TARGET", "$SOURCE"),
+)
+hero_lut = env.Command(
+    addon_dir + "hero_cylinder.lut", "params/hero_cylinder.lut",
     Copy("$TARGET", "$SOURCE"),
 )
 
@@ -37,7 +36,7 @@ if env["platform"] == "ios":
     # iOS links GDExtensions statically — there is no dylib loading on device. The
     # .gdextension must point at the .a that this produces.
     #
-    # VERIFIED 2026-10-30 on bobs-mac-mini (Xcode 27.2): emits exactly
+    # VERIFIED 2026-10-30 on the build host (Xcode 27.2): emits exactly
     # libmagnetoforce.ios.template_debug.arm64.a, matching the .gdextension entry.
     #
     # godot-cpp's tools/ios.py hardcodes /Applications/Xcode.app and does NOT honour
@@ -45,7 +44,7 @@ if env["platform"] == "ios":
     # that, but it is a SCons VARIABLE, not an environment variable - exporting it does
     # nothing and the build dies with "clang++: No such file or directory" (I-46).
     #
-    # Verified working command (bobs-mac-mini, Xcode 27.2, 2026-10-31):
+    # Verified working command (build host, Xcode 27.2, 2026-10-31):
     #   DEVELOPER_DIR=/Applications/Xcode-27.2.0.app/Contents/Developer \
     #   scons platform=ios target=template_debug arch=arm64 \
     #     IOS_TOOLCHAIN_PATH=/Applications/Xcode-27.2.0.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain
@@ -108,4 +107,4 @@ else:
     target = "{}libmagnetoforce{}{}".format(target_dir, env["suffix"], env["SHLIBSUFFIX"])
     library = env.SharedLibrary(target, source=sources)
 
-Default(library, params_sheet)
+Default(library, params_sheet, hero_lut)

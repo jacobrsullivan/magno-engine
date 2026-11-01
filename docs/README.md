@@ -12,7 +12,7 @@ and the disagreement is a bug to file.
 | 2 | [architecture.md](architecture.md) | How it is put together. Three layers, tick order, data model, API, invariants. |
 | 3 | [subsystems/](subsystems/) | Detailed specs, one per subsystem. |
 | 4 | [performance.md](performance.md) | The budget, the measurement protocol, and the Phase 0 gate. |
-| 5 | [device-runbook.md](device-runbook.md) | The checklist for satisfying PERF-7. **Nothing has run on a phone yet.** |
+| 5 | [device-runbook.md](device-runbook.md) | The iOS build/export pipeline, its silent packaging traps, and the checklist for PERF-7. Measured on an A16 release build 2026-10-31; a floor-class device is still outstanding. |
 | 6 | [implementation-plan.md](implementation-plan.md) | Build order, step size, and what each step proves. |
 | 6 | [risks.md](risks.md) | How this fails, and what is being done about it. |
 | — | [magnetocore-proposal.md](magnetocore-proposal.md) | Source of record. Original rationale and framing. |
@@ -48,17 +48,20 @@ and the disagreement is a bug to file.
 
 Decision records are history, not spec. The governing artifacts above are authoritative.
 
-## Phase 0 status
+## Status (2026-10-31)
 
-**Unblocked.** The three items that blocked implementation were resolved by
-[DR-0001](decisions/0001-phase-0-blockers.md) and folded into the artifacts above.
+**Phases 0–3 are implemented and pass on desktop and on an iPhone 15 (A16) release
+build.** At the 64-body design point the whole budget is 2.92 ms of 6 ms, and a 20-minute
+soak showed no thermal degradation ([performance.md](performance.md) §2b). R-1 held on
+hardware: zero NaNs, zero settled penetration, zero velocity spikes.
 
-Two follow-ups carry forward, neither blocking:
+What is still open, none of it code:
 
-1. **Buy the Android target device** and record its exact model in
-   [performance.md](performance.md) §2a.
-2. **Land three derived numbers** — $\chi$, $m_{\mathrm{sat}}$, $\sigma$ — which have
-   derivation rules but not yet values ([subsystems/parameters.md](subsystems/parameters.md) PARAM-Q1).
+1. **PERF-7 is not formally satisfied.** The A16 sits above the pinned floor, so the gate
+   still needs an A15-class iPhone or a Snapdragon 7-series Android
+   ([performance.md](performance.md) §2a).
+2. **Playtest of clump handling** (R-2) and the **rendered debug overlay** (PR-12) need a
+   human and a screen, not a headless run.
 
-**R-1 (dipole singularity at contact) is now the only critical open risk**, and nothing
-in DR-0001 touched it. It remains the most likely way the vertical slice fails.
+The three Phase 0 blockers were resolved by [DR-0001](decisions/0001-phase-0-blockers.md);
+every derived parameter now has a value and a rule ([subsystems/parameters.md](subsystems/parameters.md)).

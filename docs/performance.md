@@ -64,7 +64,7 @@ version the project supports.
 
 ### Hardware actually available (surveyed 2026-10-25, OS versions re-read 2026-10-31)
 
-Two iPhones are USB-attached to `bobs-mac-mini` and reachable over Tailscale:
+Two iPhones are USB-attached to the build host and reachable over Tailscale:
 
 | Device | Model | SoC | iOS | Verdict |
 |---|---|---|---|---|

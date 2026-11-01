@@ -28,6 +28,7 @@ needs four kinds of test; installing tooling would cost more than it saves.
 | `test_analytic` | 0b.1 | Direction, polarity reversal, monotonic falloff, symmetry, suppression, inert early-out, purity |
 | `test_soak` | 0b.2 | 200k randomised configs: no NaN, clamp never exceeded, no force discontinuity (**this retires the model half of R-1**) |
 | `test_clamp_regression` | 0b.3 / TWIN-4 | Runs against the shipped sheet; asserts the PARAM-4 coupling; verifies the loader **refuses** bad sheets |
+| `test_lut` | Phase 3 / TWIN-5..7 | The baked hero-magnet LUT loads, stays small, refuses tampering, truncation, bad magic and a future version |
 
 ```bash
 ./build/fit_params    # solve the derived constants; prints a sheet fragment
@@ -41,7 +42,8 @@ src/magnetoforce.cpp                  Field, materials, hardening, clamps
 src/params.cpp                        Parameter sheet loader
 params/default.params                 The shipped sheet
 tools/fit_params.cpp                  Solves m_sat, chi, falloff_comp; validates capture time
-tests/                                Harness + three test binaries
+src/lut.cpp                           Baked-LUT loader with checksum refusal (PR-14)
+tests/                                Harness + four test binaries
 gdextension/magneto_field.{h,cpp}     Godot wrapper: SoA mirror, broadphase, application
 gdextension/register_types.cpp        Extension entry point
 SConstruct                            GDExtension build
@@ -50,7 +52,8 @@ SConstruct                            GDExtension build
 ## Scope
 
 Two-pole source only (FS-7c — the point-dipole band is deliberately not built).
-Ferromagnetic and inert materials only.
+All five material classes (ferro, permanent magnet, conductive, diamagnetic, inert),
+latched-module emitters under a hard cap, and pulse / AC modulation of the core moment.
 
 **Latching is implemented** (pulled forward from Phase 1 to test 0c.3's hypothesis): the
 ATT-2 five-state machine lives in the pure core with state passed in and out via
@@ -88,15 +91,14 @@ never break — a PR-7 failure that passes every performance metric.
 
 ## Known gaps
 
-- `F_max` is the **derived** 72 N, not a measured ceiling. FS-4a requires replacing it
-  with 0a.2's measurement, then re-running `fit_params` and the soak
-  (`activity_log.md` I-2).
-- `tau_max` is unvalidated — ferro produces zero torque by construction, so nothing
-  here exercises it (I-7).
-- ~~FS-5 suppression triggers on radius alone~~ — contact predicate added in 0c.1.
-- **0c.3 conditionally passes**: settled penetration is zero, but arrival-transient
-  overlap during a ~6 m/s impact still exceeds slop, and that verdict rests on a pass
-  criterion changed mid-experiment. Owner decision pending (I-20, ATT-Q5).
+- `F_max` (72 N) is a **gameplay** limit, not a solver-authority limit: Jolt was measured
+  holding 10 MN, so the clamp sits five orders of magnitude below what the solver can
+  absorb (FS-4a, PARAM-3). CCD on every body is what prevents tunnelling (FS-4b).
+- `tau_max` is validated by the permanent-magnet half of the soak (MAT-6a).
+- **Transient overlap on arrival is accepted at a 50%-of-half-extent tripwire** (PR-5 5c);
+  settled penetration must be zero and is, on desktop and on device.
 - **ATT-6 is mandatory, not polish.** Without pose-recentre-on-latch, constraints freeze
   arrival overlap permanently — worse than not latching (I-19).
 - FS-12 binds this directory too: never instantiate `Ref` objects per tick (FS-12b).
+- `R_near` is loaded from the sheet and documented, but the solver does not read it: the
+  point-dipole band it bounds was never built (FS-7c). Treat it as reserved.

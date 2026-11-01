@@ -1,16 +1,17 @@
 # Device Runbook — satisfying PERF-7
 
-**Status (2026-10-31): the toolchain is ready and the iOS build is proven; nothing has
-run on a phone yet.** The export pipeline now produces a complete, engine-linked Xcode
-project on `bobs-mac-mini`. The Team ID is now known (`K5S394CGBZ`) and set in both
-export presets. **The one remaining blocker is the development certificate, and it can
-only be minted from a GUI session** — see the keychain finding below. Every number in this repo is still from an M3 laptop, and PERF-1 is
-explicit that desktop is never a valid gate measurement.
+**Status (2026-10-31): the pipeline is proven end to end and the suite has run on a
+phone.** Build, export, sign, install, launch and log retrieval all work on an iPhone 15
+(A16); the release-build numbers and the 20-minute soak are in
+[performance.md](performance.md) §2b. What PERF-7 still lacks is a **floor-class
+device** — the A16 is above the pinned floor and the A11 on hand cannot be deployed to
+(I-55). The sections below are kept as the record of how the pipeline was made to work,
+including the signing constraint: **the first signed build must happen in a GUI session**,
+because the login keychain cannot be unlocked over SSH.
 
-> Host, device and toolchain facts (UDIDs, iOS versions, Xcode paths, what works
-> over SSH) are maintained in the operations repo:
-> `~/Desktop/operations/fleet/ios-devices.md`. This runbook covers only what PERF-7
-> needs; that doc is the source of truth for the machines themselves.
+> Host, device and toolchain facts (UDIDs, iOS versions, Xcode paths, what works over
+> SSH) are kept in a private fleet record outside this repository. `<build-host>` below is
+> the Mac the phones are attached to, and `<TEAM_ID>` is your Apple Team ID.
 
 ## What an iPhone does and does not settle
 
@@ -42,7 +43,7 @@ A second iPhone enumerated after the mini rebooted, and it changes the value of 
 > and a UDID is a stable hardware identifier for someone's personal handset — published
 > gratuitously it invites provisioning-flavoured social engineering and dates the
 > document. Get the real values from the machine with `idevice_id -l`, or from the
-> private fleet record at `operations/fleet/ios-devices.md`. Every command below takes a
+> private fleet record kept outside this repository. Every command below takes a
 > `<udid>` argument; nothing here needs the literal value to be readable.
 
 This is a better gate than one device could give, and better than the earlier note in
@@ -67,15 +68,15 @@ this file claimed:
 > installing a signed `.ipa` via `ideviceinstaller` over the `libimobiledevice` path that
 > does work (likely blocked by free-account provisioning, which registers UDIDs through
 > Xcode); or accepting an **A16-only** measurement with the floor unbracketed from below.
-> Options are recorded in `~/Desktop/operations/fleet/ios-devices.md`; none is verified.
+> Options are recorded in a private fleet record outside this repository; none is verified.
 
 Run **both** if the A11 becomes deployable, A11 first. Until then only the A16 can run,
 which is the weak positive test I-40 originally warned about.
 
-## Remote path: bobs-mac-mini (surveyed 2026-10-25)
+## Remote path: a USB-attached build host (surveyed 2026-10-25)
 
-Both iPhones are USB-attached to `bobs-mac-mini`, reachable over Tailscale
-(`ssh bobs-mac-mini`, `100.126.167.106`). The whole run can be driven remotely **once
+Both iPhones are USB-attached to the build host, reachable over Tailscale
+(`ssh <build-host>` over a private network). The whole run can be driven remotely **once
 Xcode is installed there** — nothing about it needs the Air.
 
 | | State (re-verified 2026-10-31) |
@@ -86,16 +87,16 @@ Xcode is installed there** — nothing about it needs the Air.
 | `libimobiledevice` | **Installed.** `idevice_id -l`, `ideviceinfo`, `idevicesyslog` — all without Xcode |
 | **Xcode 27.2** (27B52) | **Installed** at `/Applications/Xcode-27.2.0.app`, `xcode-select` pointed at it, `-runFirstLaunch` complete (`-checkFirstLaunchStatus` exits 0), iOS 27.2 SDK present |
 | Godot 4.7.2 + export templates | **Installed**, `ios.zip` verified intact (193 MB) |
-| SCons | `/Users/bob/magno-engine/.buildenv/bin/scons` (project venv, not on PATH) |
+| SCons | `~/magno-engine/.buildenv/bin/scons` (project venv, not on PATH) |
 | iOS GDExtension | **Builds and links.** `libmagnetoforce.ios.template_debug.xcframework` |
 | iOS export | **Proven.** Exit 0, engine-linked Xcode project, all 8 scenes in the `.pck` |
 | Code-signing identities | **None yet — the only remaining blocker.** Must be minted by a GUI build; cannot be done over SSH |
-| Signing team | **`K5S394CGBZ`** — in `project.pbxproj` and both `export_presets.cfg` copies |
+| Signing team | **`<TEAM_ID>`** — in `project.pbxproj` and both `export_presets.cfg` copies |
 | Attached phones | iPhone 15 (A16, iOS 18.2) — **eligible run destination**. iPhone 8 Plus (A11, iOS 16.7.16) — Developer Mode now on, but 🚨 **unusable by Xcode 27.2** |
 | `TARGETED_DEVICE_FAMILY` | **Fixed 2026-10-31.** Was `2` (iPad only), so every iPhone destination was ineligible; now `"1,2"` |
 
 > **The keychain question is settled (2026-10-31), and the answer is harder than the
-> earlier wording here suggested.** `security show-keychain-info` on `bob`'s login
+> earlier wording here suggested.** `security show-keychain-info` on the build user's login
 > keychain returns `User interaction is not allowed`: a non-GUI SSH session **cannot
 > unlock it at all**. So `codesign` over SSH is *impossible*, not merely unverified, and
 > any build step that signs must run in a GUI session (Screen Sharing or at the machine).
@@ -132,7 +133,7 @@ Both routes hit a password I will not enter on your behalf:
 | `mas install 497799835` | **Dead end — do not retry.** Needs `sudo`, and once given a terminal it **hangs indefinitely**: zero CPU, zero disk growth, and *no store-daemon log output at all*, so it never reaches the App Store machinery. This is the known `mas install` breakage on current macOS. Two stuck processes had to be killed |
 | **`xcodes`** (developer.apple.com `.xip`) | **The working route.** v2.1.0 installed, plus `aria2` for parallel download. Needs **Apple ID credentials**, which the user types — latest stable is **27.1 (27A9275)** |
 
-**One useful finding: most of this does not actually need root.** `bob` is an admin and
+**One useful finding: most of this does not actually need root.** The build user is an admin and
 **`/Applications` is writable without `sudo`**, so an Xcode that lands there by drag,
 `xip -x`, or `xcodes` needs no elevation to install. Only two steps do:
 
@@ -143,7 +144,7 @@ Both routes hit a password I will not enter on your behalf:
 So the minimum you have to do by hand is small. Either:
 
 ```
-ssh -t bobs-mac-mini "/opt/homebrew/bin/xcodes install --latest"
+ssh -t <build-host> "/opt/homebrew/bin/xcodes install --latest"
 ```
 
 `-t` matters: `xcodes` prompts for Apple ID, password and 2FA code interactively, and
@@ -153,7 +154,7 @@ download runs on parallel connections.
 Then once, for the components:
 
 ```
-ssh -t bobs-mac-mini "sudo xcodebuild -runFirstLaunch"
+ssh -t <build-host> "sudo xcodebuild -runFirstLaunch"
 ```
 
 **Everything after that is scriptable over SSH and I can take it from there** — Godot and
@@ -170,11 +171,11 @@ Steps 1 and 2 of the original list are **done**. What is left:
    `find-certificate`, whose result over SSH is not load-bearing either way. Adding the
    Apple ID alone does not mint one; on a free account Xcode issues it when it first
    builds a project with a team selected. So: open
-   `/Users/bob/magno-build/ios/MagnetoCore.xcodeproj`, confirm the team under Signing &
+   `~/magno-build/ios/MagnetoCore.xcodeproj`, confirm the team under Signing &
    Capabilities, and build once. That also installs to the device.
    > **This must happen in the GUI.** It is not a convenience — the keychain cannot be
    > unlocked over SSH, so there is no headless route to the first signed build.
-2. ~~**The Team ID.**~~ **Done.** It is **`K5S394CGBZ`**, now written into
+2. ~~**The Team ID.**~~ **Done.** It is **`<TEAM_ID>`**, now written into
    `application/app_store_team_id` in *both* copies of `export_presets.cfg` (local and
    the mini). A public 10-character identifier, not a secret.
    > **It was not harmless.** The placeholder **`XXXXXXXXXX`** I put there to satisfy
@@ -212,13 +213,13 @@ the A11 had not enumerated, and the device it dismissed as an iPhone 6 Plus
 
 ## Build and export — verified working 2026-10-31
 
-Both commands run on `bobs-mac-mini` over SSH. **I-39 is closed:** the `.gdextension`
+Both commands run on the build host over SSH. **I-39 is closed:** the `.gdextension`
 entries were wrong and have been corrected.
 
 ### 1. Build the iOS GDExtension
 
 ```bash
-DEVELOPER_DIR=/Applications/Xcode-27.2.0.app/Contents/Developer /Users/bob/magno-engine/.buildenv/bin/scons -C /Users/bob/magno-engine/magnetoforce platform=ios target=template_debug arch=arm64 IOS_TOOLCHAIN_PATH=/Applications/Xcode-27.2.0.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain -j10
+DEVELOPER_DIR=/Applications/Xcode-27.2.0.app/Contents/Developer ~/magno-engine/.buildenv/bin/scons -C ~/magno-engine/magnetoforce platform=ios target=template_debug arch=arm64 IOS_TOOLCHAIN_PATH=/Applications/Xcode-27.2.0.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain -j10
 ```
 
 For a **release** build — which is what PERF-2 requires for any recordable number — use
@@ -235,12 +236,12 @@ to be exportable at all (I-65).
 ### 2. Export the Xcode project
 
 ```bash
-DEVELOPER_DIR=/Applications/Xcode-27.2.0.app/Contents/Developer /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/bob/magno-engine/game --export-debug iOS /Users/bob/magno-build/ios/MagnetoCore.xcodeproj
+DEVELOPER_DIR=/Applications/Xcode-27.2.0.app/Contents/Developer /Applications/Godot.app/Contents/MacOS/Godot --headless --path ~/magno-engine/game --export-debug iOS ~/magno-build/ios/MagnetoCore.xcodeproj
 ```
 
 Use `--export-release` for a release build, into a **separate output directory** so the
 debug and release projects do not overwrite each other. Verified 2026-10-31 into
-`/Users/bob/magno-build/ios-release/`.
+`~/magno-build/ios-release/`.
 
 The preset sets `application/export_project_only=true`, so Godot emits an **unsigned**
 Xcode project and stops — no certificate needed for this step.
@@ -259,7 +260,7 @@ exercises compile, static link, dSYM and product validation — everything excep
 signature (I-71):
 
 ```bash
-DEVELOPER_DIR=/Applications/Xcode-27.2.0.app/Contents/Developer xcodebuild -project /Users/bob/magno-build/ios-release/MagnetoCore.xcodeproj -scheme MagnetoCore -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+DEVELOPER_DIR=/Applications/Xcode-27.2.0.app/Contents/Developer xcodebuild -project ~/magno-build/ios-release/MagnetoCore.xcodeproj -scheme MagnetoCore -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
 ```
 
 Then inspect the **built binary**, which beats inspecting the export — it is positive
@@ -287,7 +288,7 @@ rather than the two you happened to think of.
 export succeeds and silently produces an app with no engine in it (I-43). Check:
 
 ```bash
-find /Users/bob/magno-build/ios -iname '*magnetoforce*'
+find ~/magno-build/ios -iname '*magnetoforce*'
 ```
 
 Expect the `.xcframework`, its `ios-arm64/*.a` slice, and a non-zero count for

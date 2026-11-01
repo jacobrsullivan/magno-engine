@@ -62,14 +62,21 @@ cd magnetoforce && make test
 .buildenv/bin/scons -C magnetoforce platform=macos target=template_debug -j8
 ```
 
-SConstruct also copies `magnetoforce/params/default.params` into the addon as a **build
-output**. Do not commit that copy and do not hand-edit it: the canonical sheet is the one
-under `magnetoforce/params/`, and two copies drift silently
-(`activity_log.md` I-65).
+SConstruct also copies `magnetoforce/params/default.params` and `magnetoforce/params/hero_cylinder.lut` into the addon as **build outputs**. Do not commit those copies and do not hand-edit them: the canonical files are the ones under `magnetoforce/params/`, and duplicate copies drift silently (`activity_log.md` I-65).
 
-**Run a scene** (each prints its own pass/fail verdict):
+**Register the extension once per clone.** Godot only loads extensions listed in
+`game/.godot/extension_list.cfg`, and only an *editor* import writes that file. Skip
+this and the first scene aborts with `MagnetoField` missing (I-15):
 
 ```bash
+godot --headless --editor --quit --path game
+```
+
+**Run the interactive playground or any verification scene** (each prints its own pass/fail verdict in `--headless` mode):
+
+```bash
+godot --path game res://scenes/demo_playground.tscn          # interactive window
+godot --headless --path game res://scenes/demo_playground.tscn # automated self-test
 godot --headless --path game res://scenes/phase2_modules.tscn
 ```
 
@@ -105,15 +112,17 @@ engine code gets lifted.
 `MAT-4b`, `R-1`. If a change contradicts a governing document, update that document in
 the same change or say explicitly why not.
 
-**Append to `activity_log.md` as you work**, including the things that turned out to be
-wrong. Several rules in this project were falsified by measurement and the log is what
-makes that legible; an entry recording a dead end is worth as much as one recording a
-fix.
+**Record what you measured, including the things that turned out to be wrong.** Several
+rules in this project were falsified by measurement, and a finding recording a dead end
+is worth as much as one recording a fix. Put the reasoning in the governing document it
+affects, or in a decision record under `docs/decisions/`, in the same change.
 
-> `activity_log.md` is **kept local and is not published** — it is gitignored, and was
-> removed from git history rather than merely from HEAD. The `I-` numbers cited across
-> the docs and code comments point at it as provenance; they are not broken links, and
-> nothing you need in order to build or test lives only there.
+> The `I-` numbers cited across the docs and code comments refer to `activity_log.md`, the
+> maintainer's engineering log, which is **kept local and not published** (gitignored, and
+> removed from git history rather than merely from HEAD). They are provenance markers, not
+> broken links: wherever the reasoning is load-bearing it is summarised in place, and
+> nothing you need in order to build or test lives only there. Contributors are not
+> expected to have or extend it.
 
 **Update [notes/roadmap.md](notes/roadmap.md)** when the active focus moves.
 

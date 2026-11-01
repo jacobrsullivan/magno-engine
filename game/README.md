@@ -8,8 +8,10 @@ Settings on first open (`physics/3d/physics_engine`).
 
 ## Phase 0a scenes — RUN on desktop 2026-08-23
 
-Both have executed headlessly on the dev Mac under **Godot 4.7.2 / Jolt**. Neither has
-run on the pinned iOS device, so per PERF-1 **no result here is a gate result**.
+Both have executed headlessly on the dev Mac under **Godot 4.7.2 / Jolt**, and both ran
+on an iPhone 15 (A16) release build on 2026-10-31 as part of `device_suite.tscn`
+([../docs/performance.md](../docs/performance.md) §2b). The A16 is above the pinned
+floor, so per PERF-1 **none of these desktop numbers is a gate result**.
 
 | Scene | Step | Result |
 |---|---|---|
@@ -37,14 +39,16 @@ peak-acceleration target (PARAM-3). **CCD became a mandatory body-setup requirem
   is working. Count `RigidBody3D.sleeping` directly; when a monitor contradicts a
   measurement, trust the measurement (PERF-14).
 
-## Still required on the pinned device
+## Still required for PERF-7
 
-1. Deploy to the pinned iOS device
-   ([../docs/performance.md](../docs/performance.md) §2a) and re-run both scenes.
-2. `static_clump` self-soaks 20 s before sampling (PERF-3) and reports p95 (PERF-4).
-   **Desktop headroom is only ~4.3× against a SoC plausibly 3–8× slower** — treat
-   criterion 2 as at risk until it passes there.
-3. Record device numbers in `performance.md` §2b and append to the activity log.
+1. A device at or below the pinned floor
+   ([../docs/performance.md](../docs/performance.md) §2a) — an A15-class iPhone or a
+   Snapdragon 7-series Android. The A16 run is a strong negative test and a weak positive
+   one.
+2. Run `scenes/device_suite.tscn` there, then `scenes/thermal_soak.tscn` from cold
+   ([../docs/device-runbook.md](../docs/device-runbook.md)). `static_clump` self-soaks
+   20 s before sampling (PERF-3) and reports p95 (PERF-4).
+3. Record the numbers in `performance.md` §2b.
 
 Nothing in `magnetoforce/` depends on these scenes; the field core is fully tested
 headlessly.
