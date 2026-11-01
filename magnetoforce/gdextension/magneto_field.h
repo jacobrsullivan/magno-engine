@@ -107,6 +107,12 @@ public:
     int get_pairwise_active() const { return pairwise_active_; }
     int get_pairwise_culled() const { return pairwise_culled_; }
 
+    // --- v0.3 center-of-mass telemetry & trim assist (R-2 / ATT-6) ---
+    void set_com_trim_assist(double v);
+    double get_com_trim_assist() const { return com_trim_assist_; }
+    double get_assembly_mass() const;
+    Vector3 get_assembly_com_local() const;
+
     // --- 3D debug overlay (PR-12, AUTH-5, AUTH-7) ---
     void set_debug_draw_enabled(bool v);
     bool get_debug_draw_enabled() const { return debug_draw_enabled_; }
@@ -180,10 +186,15 @@ private:
     std::vector<Vector3>      applied_;
     std::vector<double>       mass_;
     std::vector<double>       impulse_;
-    std::vector<mf::Vec3>     moment_;   // world-space, permanent magnets (MAT-6)
+    std::vector<mf::Vec3>     moment_;   // world-space, permanent magnets (MAT-6) or anisotropic axis (E-5)
+    std::vector<uint8_t>      can_latch_;
+    std::vector<double>       break_scale_;
+    std::vector<double>       anisotropy_;
     // PR-9: latched modules that contribute field. Rebuilt each tick from the latched
     // set, in stable order (FS-15). The core applies the cap; overflow is reported.
     std::vector<mf::Emitter>  emitters_;
+    std::vector<uint64_t>     emitter_keys_;
+    std::vector<uint64_t>     culled_notified_;
     std::vector<uint64_t>     standalone_emitters_;
     mf::Mode mode_ = mf::Mode::DC;
     double mode_time_ = 0.0;
@@ -193,6 +204,7 @@ private:
     bool pairwise_enabled_ = true;
     int pairwise_active_ = 0;
     int pairwise_culled_ = 0;
+    double com_trim_assist_ = 0.0;
     double core_base_mass_ = 0.0;        // ATT-4: mass before anything latched
     // The core owns collision shapes of its own (its sphere). Absorbed shapes are
     // appended AFTER them, so a compound index must be offset or removal deletes the
@@ -213,6 +225,7 @@ private:
     // mirror each tick. See activity_log I-27.
     struct Absorbed {
         mf::Vec3 pos; mf::Material mat; double vol; double rad; double mass;
+        double break_scale = 1.0;
         // Pose relative to the core at absorption. The source node is frozen, so it
         // must be carried along explicitly or the debris stays behind when the core
         // moves — and is then released with no momentum (activity_log I-31).

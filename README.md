@@ -106,7 +106,7 @@ godot --headless --path game scenes/phase3_verbs.tscn        # Phase 3 pulse / A
 
 | | |
 |---|---|
-| Headless field core (0b) | 102 + 800,327 + 23 + 22 checks green |
+| Headless field core (0b) | 110 + 800,327 + 23 + 22 checks green |
 | GDExtension integration (0c.1/0c.2) | `MagnetoField` + `MagnetoBody`; applied force matches `MagnetoStep()` exactly; server-direct 1.50× faster |
 | Latching | implemented; clamp activation 100% → 2.6%; **zero settled penetration** |
 | Attachment | compound shapes (visible meshes preserved, per-shape break impulse); physics p95 12.55 → **3.30 ms** |
@@ -115,6 +115,7 @@ godot --headless --path game scenes/phase3_verbs.tscn        # Phase 3 pulse / A
 | **Phase 1 exit criterion** | **PASS (desktop)** — build a clump, 20→60 kg, reverse polarity (repels magnets, holds ferro), throw it |
 | **Phase 2 exit criterion** | **PASS (desktop)** — three modules that genuinely play differently |
 | **v0.2 Pairwise & Environmental Emitters** | **PASS (desktop)** — budgeted body-to-body magnet/ferro interactions (`pairwise_enabled`, `pairwise_max = 16`) + standalone `StaticBody3D`/`AnimatableBody3D` world emitters |
+| **v0.3 Gameplay Enablers (`E-1..E-5`)** | **PASS (desktop)** — Godot lifecycle signals (`body_latched`, `body_broken`, `emitter_budget_culled`), per-body `can_latch` & `break_force_scale`, `sample_field_at()` with pairwise support, CoM trim assist (`com_trim_assist`), and shape anisotropy for elongated `Ferro` beams |
 | Materials | all five classes implemented; untagged bodies default to `Inert`; `MagnetoBody` child node infers shape geometry |
 | Emitter budget | hard cap verified (12 supplied ≡ 8); R-3 measured at 1.36×, not 9× |
 | **Phase 3** | **PASS (desktop)** — pulse peaks at exactly 3.00×; AC drives a free magnet 16× in 2 s |
@@ -166,7 +167,7 @@ To build `template_debug` + `template_release` binaries and package a self-conta
 `addons/magnetoforce/` zip archive locally:
 
 ```bash
-./scripts/package-addon.sh v0.2.0
+./scripts/package-addon.sh v0.3.0
 ```
 
 ## A note on `I-` citations

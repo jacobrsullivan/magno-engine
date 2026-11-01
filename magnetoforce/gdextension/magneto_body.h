@@ -63,6 +63,15 @@ public:
     void set_standalone_emitter(bool v);
     bool get_standalone_emitter() const { return standalone_emitter_; }
 
+    void set_can_latch(bool v);
+    bool get_can_latch() const { return can_latch_; }
+
+    void set_break_force_scale(double v);
+    double get_break_force_scale() const { return break_force_scale_; }
+
+    void set_anisotropy(double v);
+    double get_anisotropy() const { return anisotropy_; }
+
     void set_auto_configure_body(bool v);
     bool get_auto_configure_body() const { return auto_configure_body_; }
 
@@ -81,6 +90,9 @@ private:
     double  emitter_strength_    = 0.0;
     Vector3 emitter_axis_        = Vector3(0.0f, 1.0f, 0.0f);
     bool    standalone_emitter_  = false;
+    bool    can_latch_           = true;
+    double  break_force_scale_   = 1.0;
+    double  anisotropy_          = 0.0;
     bool    auto_configure_body_ = true;
 };
 

@@ -133,6 +133,14 @@ void MagnetoField::_bind_methods() {
                          &MagnetoField::get_pairwise_active);
     ClassDB::bind_method(D_METHOD("get_pairwise_culled"),
                          &MagnetoField::get_pairwise_culled);
+    ClassDB::bind_method(D_METHOD("set_com_trim_assist", "v"),
+                         &MagnetoField::set_com_trim_assist);
+    ClassDB::bind_method(D_METHOD("get_com_trim_assist"),
+                         &MagnetoField::get_com_trim_assist);
+    ClassDB::bind_method(D_METHOD("get_assembly_mass"),
+                         &MagnetoField::get_assembly_mass);
+    ClassDB::bind_method(D_METHOD("get_assembly_com_local"),
+                         &MagnetoField::get_assembly_com_local);
     ClassDB::bind_method(D_METHOD("set_debug_draw_enabled", "v"),
                          &MagnetoField::set_debug_draw_enabled);
     ClassDB::bind_method(D_METHOD("get_debug_draw_enabled"),
@@ -190,8 +198,23 @@ void MagnetoField::_bind_methods() {
                  "set_attach_mode", "get_attach_mode");
     ADD_PROPERTY(PropertyInfo(Variant::BOOL, "pairwise_enabled"),
                  "set_pairwise_enabled", "get_pairwise_enabled");
+    ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "com_trim_assist", PROPERTY_HINT_RANGE,
+                              "0.0,1.0,0.01"),
+                 "set_com_trim_assist", "get_com_trim_assist");
     ADD_PROPERTY(PropertyInfo(Variant::BOOL, "debug_draw_enabled"),
                  "set_debug_draw_enabled", "get_debug_draw_enabled");
+
+    ADD_SIGNAL(MethodInfo(
+        "body_latched",
+        PropertyInfo(Variant::OBJECT, "body", PROPERTY_HINT_RESOURCE_TYPE, "RigidBody3D"),
+        PropertyInfo(Variant::FLOAT, "impact_speed")));
+    ADD_SIGNAL(MethodInfo(
+        "body_broken",
+        PropertyInfo(Variant::OBJECT, "body", PROPERTY_HINT_RESOURCE_TYPE, "RigidBody3D"),
+        PropertyInfo(Variant::FLOAT, "break_impulse")));
+    ADD_SIGNAL(MethodInfo(
+        "emitter_budget_culled",
+        PropertyInfo(Variant::OBJECT, "body", PROPERTY_HINT_RESOURCE_TYPE, "Node3D")));
 
     BIND_ENUM_CONSTANT(SERVER_DIRECT);
     BIND_ENUM_CONSTANT(NODE_CALLBACK);
@@ -246,6 +269,39 @@ void MagnetoField::set_debug_draw_enabled(bool v) {
 }
 
 void MagnetoField::set_pairwise_enabled(bool v) { pairwise_enabled_ = v; }
+
+void MagnetoField::set_com_trim_assist(double v) {
+    com_trim_assist_ = std::clamp(v, 0.0, 1.0);
+    if (is_inside_tree()) rebuild_core_mass();
+}
+
+double MagnetoField::get_assembly_mass() const {
+    return core_base_mass_ + get_latched_mass();
+}
+
+Vector3 MagnetoField::get_assembly_com_local() const {
+    double total_m = core_base_mass_;
+    Vector3 weighted = Vector3();
+    for (const auto& kv : absorbed_state_) {
+        total_m += kv.second.mass;
+        weighted += kv.second.local_xf.origin * (real_t)kv.second.mass;
+    }
+    if (attach_mode_ == ATTACH_CONSTRAINT) {
+        const Transform3D core_inv = get_core_transform().affine_inverse();
+        for (const auto& kv : joints_) {
+            if (absorbed_state_.find(kv.first) != absorbed_state_.end()) continue;
+            RigidBody3D* rb =
+                Object::cast_to<RigidBody3D>(ObjectDB::get_instance(kv.first));
+            if (rb != nullptr) {
+                const double m = (double)rb->get_mass();
+                total_m += m;
+                weighted += core_inv.xform(rb->get_global_position()) * (real_t)m;
+            }
+        }
+    }
+    if (total_m <= 1e-9) return Vector3();
+    return weighted / (real_t)total_m;
+}
 
 void MagnetoField::set_r_core(double v) {
     if (v <= params_.delta) return;
@@ -363,7 +419,7 @@ Vector3 MagnetoField::sample_field_at(const Vector3& world_pos) const {
     core.position = to_mf(core_xf.origin);
     const Vector3 axis = core_xf.basis.get_column(1).normalized();
     core.axis = to_mf(axis);
-    core.moment = params_.moment_max * strength_ * (double)polarity_;
+    core.moment = enabled_ ? (params_.moment_max * strength_ * (double)polarity_) : 0.0;
     core.mode = mode_;
     core.time_s = mode_time_;
     core.ac_freq_hz = ac_freq_;
@@ -372,7 +428,18 @@ Vector3 MagnetoField::sample_field_at(const Vector3& world_pos) const {
     mf::Emitters E;
     E.items = emitters_.empty() ? nullptr : emitters_.data();
     E.count = emitters_.size();
-    return to_gd(mf::FieldAt(core, &E, params_, to_mf(world_pos)));
+
+    mf::Bodies b;
+    b.position = pos_.empty() ? nullptr : pos_.data();
+    b.material = mat_.empty() ? nullptr : mat_.data();
+    b.radius   = rad_.empty() ? nullptr : rad_.data();
+    b.moment   = moment_.empty() ? nullptr : moment_.data();
+    b.count    = pos_.size();
+
+    mf::Params step_params = params_;
+    if (!pairwise_enabled_) step_params.pairwise_gain = 0.0;
+    return to_gd(mf::FieldAt(core, &E, &b, st_.empty() ? nullptr : st_.data(),
+                             step_params, to_mf(world_pos)));
 }
 
 Transform3D MagnetoField::get_core_transform() const {
@@ -586,6 +653,7 @@ void MagnetoField::refresh_mirror() {
     ids_.clear(); objs_.clear();
     pos_.clear(); vel_.clear(); mat_.clear(); vol_.clear(); rad_.clear();
     contacting_.clear(); mass_.clear(); impulse_.clear(); moment_.clear();
+    can_latch_.clear(); break_scale_.clear(); anisotropy_.clear();
     standalone_emitters_.clear();
 
     PhysicsDirectSpaceState3D* space = get_world_3d()->get_direct_space_state();
@@ -673,6 +741,28 @@ void MagnetoField::refresh_mirror() {
         // MAT-6: a permanent magnet's moment is fixed IN THE BODY, so it rotates with
         // it. Authored as a local axis + magnitude on the node; rotated into world
         // space here. This is what makes alignment torque real (MAT-4c contrast).
+        // v0.3 (E-5): for elongated Ferromagnetic bodies with anisotropy > 0, we also
+        // store the rotated unit easy axis in moment_ so MagnetoStep can apply
+        // bi-directional shape-anisotropy alignment torque.
+        double aniso = 0.0;
+        if (rb->has_meta("magneto_anisotropy")) {
+            aniso = std::clamp((double)rb->get_meta("magneto_anisotropy"), 0.0, 1.0);
+        }
+        anisotropy_.push_back(aniso);
+
+        bool can_l = ((mf::Material)m == mf::Material::Ferro ||
+                      (mf::Material)m == mf::Material::PermanentMagnet);
+        if (rb->has_meta("magneto_can_latch")) {
+            can_l = (bool)rb->get_meta("magneto_can_latch");
+        }
+        can_latch_.push_back(can_l ? 1 : 0);
+
+        double bscale = 1.0;
+        if (rb->has_meta("magneto_break_scale")) {
+            bscale = std::fmax(0.01, (double)rb->get_meta("magneto_break_scale"));
+        }
+        break_scale_.push_back(bscale);
+
         mf::Vec3 wm{};
         if ((mf::Material)m == mf::Material::PermanentMagnet) {
             Vector3 local(0, 1, 0);
@@ -684,6 +774,13 @@ void MagnetoField::refresh_mirror() {
             const Vector3 w =
                 rb->get_global_transform().basis.xform(local.normalized()) *
                 (real_t)magnitude;
+            wm = mf::Vec3{w.x, w.y, w.z};
+        } else if ((mf::Material)m == mf::Material::Ferro && aniso > 0.0) {
+            Vector3 local(0, 1, 0);
+            if (rb->has_meta("magneto_moment_axis"))
+                local = (Vector3)rb->get_meta("magneto_moment_axis");
+            const Vector3 w =
+                rb->get_global_transform().basis.xform(local.normalized());
             wm = mf::Vec3{w.x, w.y, w.z};
         }
         moment_.push_back(wm);
@@ -721,6 +818,9 @@ void MagnetoField::refresh_mirror() {
         rad_.push_back(kv.second.rad);
         contacting_.push_back(1);        // rigidly attached: permanently in contact
         mass_.push_back(kv.second.mass);
+        can_latch_.push_back(1);
+        break_scale_.push_back(kv.second.break_scale);
+        anisotropy_.push_back(0.0);
 
         // Attribute external/inert/static contact impulses on the compound shape back
         // to the absorbed body that owns that shape (ATT-7).
@@ -739,7 +839,9 @@ void MagnetoField::refresh_mirror() {
                     const bool is_magnetic_peer =
                         (col_rb != nullptr && col_rb->has_meta("magneto_material") &&
                          (int)col_rb->get_meta("magneto_material") != (int)mf::Material::Inert);
-                    if (!is_magnetic_peer) {
+                    const Vector3 n = core_st->get_contact_local_normal(c);
+                    const bool is_floor_support = (col_rb == nullptr && std::fabs(n.y) > 0.75f);
+                    if (!is_magnetic_peer && !is_floor_support) {
                         imp += (double)core_st->get_contact_impulse(c).length();
                     }
                 }
@@ -861,6 +963,7 @@ void MagnetoField::attach_compound(size_t i, uint64_t key, RigidBody3D* rb) {
     a.vol = (i < vol_.size()) ? vol_[i] : 0.027;
     a.rad = (i < rad_.size()) ? rad_[i] : params_.r_obj_ref;
     a.mass = (double)rb->get_mass();
+    a.break_scale = (i < break_scale_.size()) ? break_scale_[i] : 1.0;
     a.local_xf = core_xf.affine_inverse() * rb->get_global_transform();
     absorbed_state_[key] = a;
 
@@ -961,6 +1064,15 @@ void MagnetoField::rebuild_core_mass() {
         // Zero inertia tells the server to derive it from the compound's shapes,
         // which is the "off-axis" half of ATT-4.
         crb->set_inertia(Vector3());
+        // v0.3 (E-4 / R-2): optional Center-of-Mass trim assist damps off-axis CoM
+        // drift while preserving compound mass and shape inertia.
+        if (com_trim_assist_ > 0.0 && (!absorbed_state_.empty() || !joints_.empty())) {
+            const Vector3 raw_com = get_assembly_com_local();
+            crb->set_center_of_mass_mode(RigidBody3D::CENTER_OF_MASS_MODE_CUSTOM);
+            crb->set_center_of_mass(raw_com * (real_t)(1.0 - com_trim_assist_));
+        } else {
+            crb->set_center_of_mass_mode(RigidBody3D::CENTER_OF_MASS_MODE_AUTO);
+        }
     } else if (m > 0.0) {
         ps->body_set_param(core_rid_, PhysicsServer3D::BODY_PARAM_MASS, m);
     }
@@ -989,6 +1101,7 @@ void MagnetoField::carry_absorbed_bodies() {
 // (FS-15); the cap and the culling are the solver's job, not ours.
 void MagnetoField::rebuild_emitters() {
     emitters_.clear();
+    emitter_keys_.clear();
     auto push_emitter_for_key = [&](uint64_t key, double dial_scale) {
         Node3D* n3d = Object::cast_to<Node3D>(ObjectDB::get_instance(key));
         if (n3d == nullptr || !n3d->has_meta("magneto_emitter")) return;
@@ -1004,6 +1117,7 @@ void MagnetoField::rebuild_emitters() {
         e.axis = mf::Vec3{w.x, w.y, w.z};
         e.moment = strength * dial_scale;
         emitters_.push_back(e);
+        emitter_keys_.push_back(key);
     };
 
     // 1. Standalone environmental emitters (StaticBody3D / AnimatableBody3D / flagged
@@ -1015,14 +1129,39 @@ void MagnetoField::rebuild_emitters() {
     // 2. Latched module emitters scale with the player Core dial (PR-9).
     if (attach_mode_ == ATTACH_COMPOUND) {
         for (uint64_t key : compound_order_) {
-            push_emitter_for_key(key, (double)strength_);
+            push_emitter_for_key(key, enabled_ ? (double)strength_ : 0.0);
         }
     } else {
         for (size_t i = 0; i < objs_.size(); ++i) {
             const uint64_t key = objs_[i];
             auto it = latch_state_.find(key);
             if (it != latch_state_.end() && it->second == mf::Latch::Latched) {
-                push_emitter_for_key(key, (double)strength_);
+                push_emitter_for_key(key, enabled_ ? (double)strength_ : 0.0);
+            }
+        }
+    }
+
+    // Prune culled_notified_ entries that are no longer in the culled tail.
+    const size_t cap = (params_.emitter_max < 0) ? 0 : (size_t)params_.emitter_max;
+    for (auto it = culled_notified_.begin(); it != culled_notified_.end();) {
+        bool still_culled = false;
+        for (size_t idx = cap; idx < emitter_keys_.size(); ++idx) {
+            if (emitter_keys_[idx] == *it) {
+                still_culled = true;
+                break;
+            }
+        }
+        if (!still_culled) it = culled_notified_.erase(it);
+        else ++it;
+    }
+    for (size_t idx = cap; idx < emitter_keys_.size(); ++idx) {
+        const uint64_t key = emitter_keys_[idx];
+        if (std::find(culled_notified_.begin(), culled_notified_.end(), key) ==
+            culled_notified_.end()) {
+            culled_notified_.push_back(key);
+            Node3D* n3d = Object::cast_to<Node3D>(ObjectDB::get_instance(key));
+            if (n3d != nullptr) {
+                emit_signal("emitter_budget_culled", n3d);
             }
         }
     }
@@ -1031,11 +1170,18 @@ void MagnetoField::rebuild_emitters() {
 void MagnetoField::execute_latching() {
     bool set_changed = false;
     const Transform3D core_xf = get_core_transform();
+    RigidBody3D* core_rb =
+        Object::cast_to<RigidBody3D>(get_node_or_null(core_body_path_));
+    const Vector3 core_vel =
+        (core_rb != nullptr) ? core_rb->get_linear_velocity() : Vector3();
+
     for (size_t i = 0; i < ids_.size(); ++i) {
         const uint64_t key = objs_[i];
         if (latch_ev_[i]) {
             RigidBody3D* rb = Object::cast_to<RigidBody3D>(ObjectDB::get_instance(key));
             if (rb != nullptr) {
+                const double impact_speed =
+                    (double)(to_gd(vel_[i]) - core_vel).length();
                 // ATT-6: recentre before freezing the pose, in either mode (I-19).
                 const Vector3 centre = core_xf.origin;
                 Vector3 d = rb->get_global_position() - centre;
@@ -1050,9 +1196,12 @@ void MagnetoField::execute_latching() {
                 else                                 attach_constraint(i, key, rb);
                 ++latch_events_;
                 set_changed = true;
+                emit_signal("body_latched", rb, impact_speed);
             }
         }
         if (break_ev_[i]) {
+            RigidBody3D* rb = Object::cast_to<RigidBody3D>(ObjectDB::get_instance(key));
+            const double brk_imp = (i < impulse_.size()) ? impulse_[i] : 0.0;
             if (attach_mode_ == ATTACH_COMPOUND) {
                 detach_compound(key);
             } else {
@@ -1064,6 +1213,9 @@ void MagnetoField::execute_latching() {
             }
             ++break_events_;
             set_changed = true;
+            if (rb != nullptr) {
+                emit_signal("body_broken", rb, brk_imp);
+            }
         }
     }
     if (set_changed) rebuild_core_mass();   // ATT-4
@@ -1175,11 +1327,6 @@ void MagnetoField::update_debug_draw(const mf::Core& core) {
 
 void MagnetoField::_physics_process(double delta) {
     if (Engine::get_singleton()->is_editor_hint()) return;
-    if (!enabled_) {
-        force_.assign(force_.size(), mf::Vec3{});
-        if (debug_mesh_.is_valid()) debug_mesh_->clear_surfaces();
-        return;
-    }
 
     refresh_mirror();
 
@@ -1188,7 +1335,7 @@ void MagnetoField::_physics_process(double delta) {
     core.position = to_mf(core_xf.origin);
     const Vector3 axis = core_xf.basis.get_column(1).normalized();
     core.axis = to_mf(axis);
-    core.moment = params_.moment_max * strength_ * (double)polarity_;
+    core.moment = enabled_ ? (params_.moment_max * strength_ * (double)polarity_) : 0.0;
     // FS-16: the host owns the clock; the solver stays pure.
     mode_time_ += delta;
     core.mode = mode_;
@@ -1204,22 +1351,24 @@ void MagnetoField::_physics_process(double delta) {
     }
 
     mf::Bodies b;
-    b.position = pos_.data();
-    b.velocity = vel_.data();
-    b.material = mat_.data();
-    b.volume   = vol_.data();
-    b.radius   = rad_.data();
-    b.count    = ids_.size();
+    b.position    = pos_.data();
+    b.velocity    = vel_.data();
+    b.material    = mat_.data();
+    b.volume      = vol_.data();
+    b.radius      = rad_.data();
+    b.contacting  = contacting_.data();
+    b.mass        = mass_.data();
+    b.moment      = moment_.data();
+    b.can_latch   = can_latch_.data();
+    b.break_scale = break_scale_.data();
+    b.anisotropy  = anisotropy_.data();
+    b.count       = ids_.size();
 
     mf::Out o;
     o.force = force_.data();
     o.torque = torque_.data();
     o.suppressed = reinterpret_cast<bool*>(suppressed_.data());
     o.clamped = reinterpret_cast<bool*>(clamped_.data());
-
-    b.contacting = contacting_.data();
-    b.mass = mass_.data();
-    b.moment = moment_.data();
 
     rebuild_emitters();
     mf::Emitters E;

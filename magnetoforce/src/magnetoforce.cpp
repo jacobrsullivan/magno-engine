@@ -139,7 +139,7 @@ namespace {
 
 // ATT-1..ATT-9. Runs after forces are known, which is also where the host runs it
 // relative to the contact solve (tick step 5).
-void StepLatch(const Core& core, const Emitters* emitters, const Params& p,
+void StepLatch(const Core& core, const Params& p,
                const Bodies& bodies, Out& out, LatchIO& L) {
     const double latch_force_min = p.F_max * p.latch_force_frac;
     const double field_frac =
@@ -167,22 +167,44 @@ void StepLatch(const Core& core, const Emitters* emitters, const Params& p,
                 else if (touching)      st = Latch::Contacting;
                 break;
 
-            case Latch::Contacting:
+            case Latch::Contacting: {
+                const bool eligible =
+                    (bodies.can_latch != nullptr) ? (bodies.can_latch[i] != 0) : true;
+                const Vec3 to_core = sub(core.position, bodies.position[i]);
+                const bool is_attracting = (dot(out.force[i], to_core) > 0.0);
+                bool magnet_aligned = true;
+                if (bodies.material && bodies.material[i] == Material::PermanentMagnet &&
+                    bodies.moment != nullptr) {
+                    const double rad = bodies.radius ? bodies.radius[i] : p.r_obj_ref;
+                    const double r_eff = std::fmax(r, p.r_core + rad - p.delta);
+                    const Vec3 d = sub(bodies.position[i], core.position);
+                    const Vec3 x_eff =
+                        (r > 0.0) ? add(core.position, scale(d, r_eff / r)) : bodies.position[i];
+                    const Vec3 B = FieldAt(core, p, x_eff);
+                    if (dot(bodies.moment[i], B) < 0.0) {
+                        magnet_aligned = false;
+                    }
+                }
                 if (!touching) {
                     // ATT-9: only demote after the dwell, so a body skipping across
                     // the surface does not flutter between states.
                     if (L.dwell[i] >= p.latch_dwell_ticks) st = Latch::Captured;
-                } else if (L.dwell[i] >= p.latch_dwell_ticks &&
+                } else if (eligible && is_attracting && magnet_aligned &&
+                           L.dwell[i] >= p.latch_dwell_ticks &&
                            fmag >= latch_force_min && !field_collapsed) {
                     // ATT-3: sustained contact AND attraction above threshold. Both.
                     st = Latch::Latched;
                     if (L.latch_event) L.latch_event[i] = 1;
                 }
                 break;
+            }
 
             case Latch::Latched: {
                 // ATT-7 / PR-7: field drop, impulse above break force, or polarity
                 // reversal causing repulsion on a fixed-moment permanent magnet.
+                // Evaluate the Core's field (excluding module emitters so an emitter-
+                // capable permanent magnet never samples its own internal N->S pole
+                // field at its own origin).
                 // Deterministic — no stochastic term anywhere in this predicate (ATT-8).
                 bool polarity_repelled = false;
                 if (bodies.material && bodies.material[i] == Material::PermanentMagnet &&
@@ -192,12 +214,17 @@ void StepLatch(const Core& core, const Emitters* emitters, const Params& p,
                     const Vec3 d = sub(bodies.position[i], core.position);
                     const Vec3 x_eff =
                         (r > 0.0) ? add(core.position, scale(d, r_eff / r)) : bodies.position[i];
-                    const Vec3 B = FieldAt(core, emitters, p, x_eff);
+                    const Vec3 B = FieldAt(core, p, x_eff);
                     if (dot(bodies.moment[i], B) < 0.0) {
                         polarity_repelled = true;
                     }
                 }
-                if (field_collapsed || impulse > p.break_impulse || polarity_repelled) {
+                const double bscale =
+                    (bodies.break_scale != nullptr && bodies.break_scale[i] > 0.0)
+                        ? bodies.break_scale[i]
+                        : 1.0;
+                if (field_collapsed || impulse > p.break_impulse * bscale ||
+                    polarity_repelled) {
                     st = Latch::Released;
                     if (L.break_event) L.break_event[i] = 1;
                 }
@@ -278,7 +305,58 @@ inline Vec3 peerFieldAt(const PeerEmitter* peers, std::size_t peer_count,
     return b;
 }
 
+inline void collectPeerEmitters(const Bodies& bodies, const Latch* latch_states,
+                                const Params& p, PeerEmitter* peers,
+                                std::size_t& peer_admitted,
+                                std::size_t& peer_culled) {
+    peer_admitted = 0;
+    peer_culled = 0;
+    const std::size_t peer_cap =
+        (p.pairwise_max <= 0 || p.pairwise_gain <= 0.0 || p.m_sat <= 0.0)
+            ? 0
+            : std::min((std::size_t)p.pairwise_max, kMaxPairwisePeers);
+    if (bodies.moment == nullptr || bodies.material == nullptr ||
+        bodies.position == nullptr || !(p.pairwise_gain > 0.0) || !(p.m_sat > 0.0)) {
+        return;
+    }
+    for (std::size_t j = 0; j < bodies.count; ++j) {
+        if (bodies.material[j] != Material::PermanentMagnet) continue;
+        const bool j_latched =
+            (latch_states != nullptr && latch_states[j] == Latch::Latched);
+        if (j_latched) continue;
+        const double mm = norm(bodies.moment[j]);
+        if (!(mm > 0.0)) continue;
+        if (peer_admitted < peer_cap) {
+            PeerEmitter& pe = peers[peer_admitted++];
+            pe.body_index = j;
+            pe.position = bodies.position[j];
+            pe.axis = scale(bodies.moment[j], 1.0 / mm);
+            const double m_clamped = std::min(mm, p.m_sat);
+            pe.moment = m_clamped * (p.moment_max / p.m_sat) * p.pairwise_gain;
+            pe.r_pole =
+                std::fmax(bodies.radius ? bodies.radius[j] : p.r_obj_ref, p.delta);
+        } else {
+            ++peer_culled;
+        }
+    }
+}
+
 }  // namespace
+
+Vec3 FieldAt(const Core& core, const Emitters* emitters, const Bodies* bodies,
+             const Latch* latch_states, const Params& p, const Vec3& x) {
+    Vec3 b = FieldAt(core, emitters, p, x);
+    if (bodies != nullptr && bodies->count > 0) {
+        PeerEmitter peers[kMaxPairwisePeers];
+        std::size_t admitted = 0;
+        std::size_t culled = 0;
+        collectPeerEmitters(*bodies, latch_states, p, peers, admitted, culled);
+        if (admitted > 0) {
+            b = add(b, peerFieldAt(peers, admitted, bodies->count, p.delta, p, x));
+        }
+    }
+    return b;
+}
 
 void MagnetoStep(double dt, const Core& core, const Params& p,
                  const Bodies& bodies, Out& out, LatchIO* latch,
@@ -299,32 +377,8 @@ void MagnetoStep(double dt, const Core& core, const Params& p,
     PeerEmitter peers[kMaxPairwisePeers];
     std::size_t peer_admitted = 0;
     std::size_t peer_culled = 0;
-    const std::size_t peer_cap =
-        (p.pairwise_max <= 0 || p.pairwise_gain <= 0.0 || p.m_sat <= 0.0)
-            ? 0
-            : std::min((std::size_t)p.pairwise_max, kMaxPairwisePeers);
-    if (bodies.moment != nullptr && p.pairwise_gain > 0.0 && p.m_sat > 0.0) {
-        for (std::size_t j = 0; j < bodies.count; ++j) {
-            if (bodies.material[j] != Material::PermanentMagnet) continue;
-            const bool j_latched =
-                latch && latch->state && latch->state[j] == Latch::Latched;
-            if (j_latched) continue;
-            const double mm = norm(bodies.moment[j]);
-            if (!(mm > 0.0)) continue;
-            if (peer_admitted < peer_cap) {
-                PeerEmitter& pe = peers[peer_admitted++];
-                pe.body_index = j;
-                pe.position = bodies.position[j];
-                pe.axis = scale(bodies.moment[j], 1.0 / mm);
-                const double m_clamped = std::min(mm, p.m_sat);
-                pe.moment = m_clamped * (p.moment_max / p.m_sat) * p.pairwise_gain;
-                pe.r_pole = std::fmax(bodies.radius ? bodies.radius[j] : p.r_obj_ref,
-                                      p.delta);
-            } else {
-                ++peer_culled;
-            }
-        }
-    }
+    collectPeerEmitters(bodies, (latch != nullptr) ? latch->state : nullptr, p,
+                        peers, peer_admitted, peer_culled);
     out.pairwise_active = (int)peer_admitted;
     out.pairwise_culled = (int)peer_culled;
 
@@ -424,10 +478,11 @@ void MagnetoStep(double dt, const Core& core, const Params& p,
         }
 
         Vec3 m_vec;
+        double ferro_m_scalar = 0.0;
         if (mat == Material::PermanentMagnet) {
             // MAT-6: a FIXED moment carried by the body, not induced. Because it does
             // not follow B, the body can be repelled as well as attracted, and
-            // tau = m x B is genuinely non-zero — unlike ferro (MAT-4c).
+            // tau = m x B is genuinely non-zero — unlike isotropic ferro (MAT-4c).
             m_vec = bodies.moment[i];
             const double mm = norm(m_vec);
             if (!(mm > 0.0)) continue;
@@ -438,9 +493,9 @@ void MagnetoStep(double dt, const Core& core, const Params& p,
             // MAT-3/MAT-4: induced moment along B, clamped by saturation.
             //   m = clamp(chi * V * B / mu0, m_sat)
             const double kMu0 = 4.0 * kPi * 1.0e-7;
-            double m_scalar = p.chi * bodies.volume[i] * Bmag / kMu0;
-            if (m_scalar > p.m_sat) m_scalar = p.m_sat;
-            m_vec = scale(B, m_scalar / Bmag);
+            ferro_m_scalar = p.chi * bodies.volume[i] * Bmag / kMu0;
+            if (ferro_m_scalar > p.m_sat) ferro_m_scalar = p.m_sat;
+            m_vec = scale(B, ferro_m_scalar / Bmag);
         }
 
         // MAT-2: F = grad(m . B), one sample at the body origin, m held frozen.
@@ -480,7 +535,22 @@ void MagnetoStep(double dt, const Core& core, const Params& p,
         Vec3 F = scale(add(scale(F_core, shape), F_peer), p.gain_attract);
 
         // tau = m x B (MAT/PR-10 alignment term).
+        // v0.3 (E-5): for elongated Ferromagnetic bodies with anisotropy > 0, apply
+        // bi-directional shape-anisotropy torque along the easy axis in moment[i]:
+        //   m_aniso = anisotropy * m_scalar * (u . bhat) * u
+        // so either +u or -u aligns with B and polarity flips leave torque invariant.
         Vec3 T = scale(cross(m_vec, B), p.gain_align);
+        if (mat == Material::Ferro && bodies.anisotropy != nullptr &&
+            bodies.anisotropy[i] > 0.0 && bodies.moment != nullptr) {
+            const double u_len = norm(bodies.moment[i]);
+            if (u_len > 1e-12) {
+                const Vec3 u = scale(bodies.moment[i], 1.0 / u_len);
+                const double aniso = std::clamp(bodies.anisotropy[i], 0.0, 1.0);
+                const double u_dot_bhat = dot(u, B) / Bmag;
+                const Vec3 m_aniso = scale(u, aniso * ferro_m_scalar * u_dot_bhat);
+                T = scale(cross(m_aniso, B), p.gain_align);
+            }
+        }
 
         // FS-4: clamp below contact-solver authority.
         bool hit = false;
@@ -493,7 +563,7 @@ void MagnetoStep(double dt, const Core& core, const Params& p,
     }
 
     if (latch && latch->state && latch->dwell) {
-        StepLatch(core, emitters, p, bodies, out, *latch);
+        StepLatch(core, p, bodies, out, *latch);
     }
 }
 

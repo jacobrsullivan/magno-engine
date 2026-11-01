@@ -163,6 +163,18 @@ struct Bodies {
     const unsigned char* contacting = nullptr;
     // Body mass, for the ATT-7 break impulse. nullptr = 1.0 kg.
     const double*   mass     = nullptr;
+    // v0.3 (E-2): optional per-body latch eligibility flag (0 = never latch,
+    // non-zero = eligible). nullptr = all bodies eligible.
+    const unsigned char* can_latch = nullptr;
+    // v0.3 (E-2): optional per-body multiplier on Params::break_impulse.
+    // nullptr = 1.0 for every body.
+    const double*   break_scale = nullptr;
+    // v0.3 (E-5): optional shape anisotropy in [0, 1] for Ferromagnetic bodies.
+    // nullptr (or 0.0) = isotropic sphere/cube (zero alignment torque, MAT-4c).
+    // > 0.0 = elongated bar/girder whose easy axis is the direction of moment[i];
+    // receives bi-directional alignment torque toward +/- B while remaining
+    // purely attractive under either polarity (MAT-4).
+    const double*   anisotropy = nullptr;
     std::size_t     count    = 0;
 };
 
@@ -243,6 +255,12 @@ Vec3 FieldAt(const Core& core, const Params& p, const Vec3& x);
 // tests; the hot loop uses it internally.
 Vec3 FieldAt(const Core& core, const Emitters* emitters, const Params& p,
              const Vec3& x);
+
+// v0.3 (E-3): Total field at world point x including the core (and its LUT),
+// admitted module/environmental emitters, and budgeted pairwise free PermanentMagnet
+// bodies.
+Vec3 FieldAt(const Core& core, const Emitters* emitters, const Bodies* bodies,
+             const Latch* latch_states, const Params& p, const Vec3& x);
 
 // Load a parameter sheet from a key=value file. Returns false and leaves p
 // untouched on a parse error. Unknown keys are an error, not a warning — a typo in

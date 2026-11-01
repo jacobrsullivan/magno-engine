@@ -50,6 +50,14 @@ void MagnetoBody::_bind_methods() {
                          &MagnetoBody::set_standalone_emitter);
     ClassDB::bind_method(D_METHOD("get_standalone_emitter"),
                          &MagnetoBody::get_standalone_emitter);
+    ClassDB::bind_method(D_METHOD("set_can_latch", "v"), &MagnetoBody::set_can_latch);
+    ClassDB::bind_method(D_METHOD("get_can_latch"), &MagnetoBody::get_can_latch);
+    ClassDB::bind_method(D_METHOD("set_break_force_scale", "v"),
+                         &MagnetoBody::set_break_force_scale);
+    ClassDB::bind_method(D_METHOD("get_break_force_scale"),
+                         &MagnetoBody::get_break_force_scale);
+    ClassDB::bind_method(D_METHOD("set_anisotropy", "v"), &MagnetoBody::set_anisotropy);
+    ClassDB::bind_method(D_METHOD("get_anisotropy"), &MagnetoBody::get_anisotropy);
     ClassDB::bind_method(D_METHOD("set_auto_configure_body", "v"),
                          &MagnetoBody::set_auto_configure_body);
     ClassDB::bind_method(D_METHOD("get_auto_configure_body"),
@@ -71,6 +79,13 @@ void MagnetoBody::_bind_methods() {
                  "set_emitter_axis", "get_emitter_axis");
     ADD_PROPERTY(PropertyInfo(Variant::BOOL, "standalone_emitter"),
                  "set_standalone_emitter", "get_standalone_emitter");
+    ADD_PROPERTY(PropertyInfo(Variant::BOOL, "can_latch"),
+                 "set_can_latch", "get_can_latch");
+    ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "break_force_scale"),
+                 "set_break_force_scale", "get_break_force_scale");
+    ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "anisotropy", PROPERTY_HINT_RANGE,
+                              "0.0,1.0,0.01"),
+                 "set_anisotropy", "get_anisotropy");
     ADD_PROPERTY(PropertyInfo(Variant::BOOL, "auto_configure_body"),
                  "set_auto_configure_body", "get_auto_configure_body");
 
@@ -125,6 +140,21 @@ void MagnetoBody::set_emitter_axis(const Vector3& v) {
 
 void MagnetoBody::set_standalone_emitter(bool v) {
     standalone_emitter_ = v;
+    sync_to_body();
+}
+
+void MagnetoBody::set_can_latch(bool v) {
+    can_latch_ = v;
+    sync_to_body();
+}
+
+void MagnetoBody::set_break_force_scale(double v) {
+    break_force_scale_ = std::fmax(0.01, v);
+    sync_to_body();
+}
+
+void MagnetoBody::set_anisotropy(double v) {
+    anisotropy_ = std::clamp(v, 0.0, 1.0);
     sync_to_body();
 }
 
@@ -188,6 +218,9 @@ void MagnetoBody::sync_to_body(PhysicsBody3D* pb) {
     pb->set_meta("magneto_radius", radius_);
     pb->set_meta("magneto_moment", moment_);
     pb->set_meta("magneto_moment_axis", moment_axis_);
+    pb->set_meta("magneto_can_latch", can_latch_);
+    pb->set_meta("magneto_break_scale", break_force_scale_);
+    pb->set_meta("magneto_anisotropy", anisotropy_);
     if (emitter_strength_ != 0.0) {
         pb->set_meta("magneto_emitter", emitter_strength_);
         pb->set_meta("magneto_emitter_axis", emitter_axis_);

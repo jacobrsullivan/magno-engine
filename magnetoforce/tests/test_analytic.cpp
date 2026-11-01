@@ -600,5 +600,116 @@ int main() {
               o.pairwise_active, o.pairwise_culled, p.pairwise_max);
     }
 
+    // 25. v0.3 (E-2) Per-body can_latch and break_scale.
+    {
+        Vec3 pos[2] = {{0.62, 0.0, 0.0}, {-0.62, 0.0, 0.0}};
+        Vec3 vel[2] = {{}, {}};
+        Material mat[2] = {Material::Ferro, Material::Ferro};
+        double vol[2] = {0.027, 0.027};
+        double rad[2] = {0.15, 0.15};
+        unsigned char cont[2] = {1, 1};
+        unsigned char can_l[2] = {0, 1};
+        double bscale[2] = {1.0, 2.5};
+        Latch st[2] = {Latch::Contacting, Latch::Contacting};
+        int dwell[2] = {p.latch_dwell_ticks, p.latch_dwell_ticks};
+        unsigned char lev[2] = {0, 0};
+        unsigned char bev[2] = {0, 0};
+        double imp[2] = {0.0, 0.0};
+        Vec3 F[2], T[2];
+        bool sup[2], cl[2];
+
+        Bodies b;
+        b.position = pos; b.velocity = vel; b.material = mat;
+        b.volume = vol; b.radius = rad; b.contacting = cont;
+        b.can_latch = can_l; b.break_scale = bscale; b.count = 2;
+        Out o;
+        o.force = F; o.torque = T; o.suppressed = sup; o.clamped = cl;
+        LatchIO L{st, dwell, lev, bev, imp};
+
+        MagnetoStep(1.0 / 60.0, c, p, b, o, &L);
+        CHECK(st[0] == Latch::Contacting && lev[0] == 0,
+              "can_latch=0 body should not latch, got state=%d", (int)st[0]);
+        CHECK(st[1] == Latch::Latched && lev[1] == 1,
+              "can_latch=1 body should latch, got state=%d", (int)st[1]);
+
+        // Now test break_scale = 2.5 on body 1: an impulse of 1.5 * break_impulse
+        // should NOT break it, while 2.6 * break_impulse MUST break it.
+        imp[1] = 1.5 * p.break_impulse;
+        MagnetoStep(1.0 / 60.0, c, p, b, o, &L);
+        CHECK(st[1] == Latch::Latched && bev[1] == 0,
+              "break_scale=2.5 body broke prematurely at 1.5x break_impulse");
+
+        imp[1] = 2.6 * p.break_impulse;
+        MagnetoStep(1.0 / 60.0, c, p, b, o, &L);
+        CHECK(st[1] == Latch::Released && bev[1] == 1,
+              "break_scale=2.5 body failed to break at 2.6x break_impulse");
+    }
+
+    // 26. v0.3 (E-3) FieldAt overload includes pairwise free PermanentMagnet bodies.
+    {
+        Core off_core = c;
+        off_core.moment = 0.0;
+        Vec3 pos[1] = {{1.0, 0.0, 0.0}};
+        Vec3 vel[1] = {{}};
+        Material mat[1] = {Material::PermanentMagnet};
+        double vol[1] = {0.027};
+        double rad[1] = {0.15};
+        Vec3 mom[1] = {{0.0, 1.5e6, 0.0}};
+        Latch st[1] = {Latch::Free};
+
+        Bodies b;
+        b.position = pos; b.velocity = vel; b.material = mat;
+        b.volume = vol; b.radius = rad; b.moment = mom; b.count = 1;
+
+        const Vec3 B_sample = FieldAt(off_core, nullptr, &b, st, p, {1.0, 0.5, 0.0});
+        CHECK(B_sample.y > 0.0,
+              "FieldAt with pairwise body did not report field when core was off: By=%g",
+              B_sample.y);
+    }
+
+    // 27. v0.3 (E-5) Shape anisotropy on elongated Ferro bodies: bi-directional
+    // alignment torque invariant under both polarity flip and easy-axis inversion.
+    {
+        Vec3 pos[1] = {{0.0, 1.4, 0.0}};  // on +y axis, B points along +y
+        Vec3 vel[1] = {{}};
+        Material mat[1] = {Material::Ferro};
+        double vol[1] = {0.027};
+        double rad[1] = {0.15};
+        // 45-degree easy axis in xy plane: should torque about +z to align with +y.
+        Vec3 mom[1] = {{0.70710678, 0.70710678, 0.0}};
+        double aniso[1] = {0.8};
+        Vec3 F_plus[1], T_plus[1], F_minus[1], T_minus[1], F_inv[1], T_inv[1];
+        bool sup[1], cl[1];
+
+        Bodies b;
+        b.position = pos; b.velocity = vel; b.material = mat;
+        b.volume = vol; b.radius = rad; b.moment = mom; b.anisotropy = aniso; b.count = 1;
+        Out o_plus;
+        o_plus.force = F_plus; o_plus.torque = T_plus; o_plus.suppressed = sup; o_plus.clamped = cl;
+        MagnetoStep(1.0 / 60.0, c, p, b, o_plus);
+        CHECK(T_plus[0].z > 0.0,
+              "anisotropic Ferro beam at 45 deg did not torque toward +y axis: Tz=%g",
+              T_plus[0].z);
+
+        // Flip core polarity: torque must remain identical (MAT-4 + bi-directional symmetry).
+        Core c_neg = c;
+        c_neg.moment = -c.moment;
+        Out o_minus;
+        o_minus.force = F_minus; o_minus.torque = T_minus; o_minus.suppressed = sup; o_minus.clamped = cl;
+        MagnetoStep(1.0 / 60.0, c_neg, p, b, o_minus);
+        CHECK(std::fabs(T_plus[0].z - T_minus[0].z) < 1e-9,
+              "anisotropic Ferro torque changed under core polarity reversal: %g vs %g",
+              T_plus[0].z, T_minus[0].z);
+
+        // Invert beam easy axis (u -> -u): torque must also remain identical.
+        mom[0] = {-0.70710678, -0.70710678, 0.0};
+        Out o_inv;
+        o_inv.force = F_inv; o_inv.torque = T_inv; o_inv.suppressed = sup; o_inv.clamped = cl;
+        MagnetoStep(1.0 / 60.0, c, p, b, o_inv);
+        CHECK(std::fabs(T_plus[0].z - T_inv[0].z) < 1e-9,
+              "anisotropic Ferro torque changed under easy-axis inversion: %g vs %g",
+              T_plus[0].z, T_inv[0].z);
+    }
+
     return report("0b.1 analytic");
 }
