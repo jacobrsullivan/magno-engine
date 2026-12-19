@@ -25,6 +25,16 @@ else
     echo "[package] (iOS SDK not present on this host; packaging existing bin/ contents)"
 fi
 
+if command -v emcc >/dev/null 2>&1; then
+    echo "[package] Emscripten detected — building WebAssembly wasm32 (threads + nothreads)..."
+    "$SCONS" -C "$ROOT/magnetoforce" platform=web target=template_debug arch=wasm32 threads=yes -j8
+    "$SCONS" -C "$ROOT/magnetoforce" platform=web target=template_release arch=wasm32 threads=yes -j8
+    "$SCONS" -C "$ROOT/magnetoforce" platform=web target=template_debug arch=wasm32 threads=no -j8
+    "$SCONS" -C "$ROOT/magnetoforce" platform=web target=template_release arch=wasm32 threads=no -j8
+else
+    echo "[package] (emcc not on PATH; packaging existing web .wasm binaries if present)"
+fi
+
 rm -rf "$STAGE_DIR"
 mkdir -p "$ADDON_OUT/bin"
 

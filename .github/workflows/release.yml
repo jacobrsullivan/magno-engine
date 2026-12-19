@@ -82,8 +82,31 @@ jobs:
           name: bin-android
           path: game/addons/magnetoforce/bin/*android*.so
 
+  build-web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout godot-cpp (4.5)
+        run: git clone --depth 1 --branch 4.5 https://github.com/godotengine/godot-cpp.git .godot-cpp
+      - name: Setup Emscripten (4.0.20 — matches Godot 4.7.2 web_dlink)
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: 4.0.20
+      - name: Install SCons
+        run: pip install 'SCons==4.11.0'
+      - name: Build WebAssembly wasm32 (threads + nothreads, debug + release)
+        run: |
+          scons -C magnetoforce platform=web target=template_debug arch=wasm32 threads=yes -j4
+          scons -C magnetoforce platform=web target=template_release arch=wasm32 threads=yes -j4
+          scons -C magnetoforce platform=web target=template_debug arch=wasm32 threads=no -j4
+          scons -C magnetoforce platform=web target=template_release arch=wasm32 threads=no -j4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bin-web
+          path: game/addons/magnetoforce/bin/*.wasm
+
   package:
-    needs: [build-macos, build-linux, build-windows, build-android]
+    needs: [build-macos, build-linux, build-windows, build-android, build-web]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -95,7 +118,7 @@ jobs:
       - name: Assemble prebuilt addon zip
         run: |
           mkdir -p pkg/addons/magnetoforce/bin
-          find _artifacts -type f \( -name "*.dylib" -o -name "*.so" -o -name "*.dll" \) -exec cp {} pkg/addons/magnetoforce/bin/ \;
+          find _artifacts -type f \( -name "*.dylib" -o -name "*.so" -o -name "*.dll" -o -name "*.wasm" \) -exec cp {} pkg/addons/magnetoforce/bin/ \;
           cp game/addons/magnetoforce/magnetoforce.gdextension pkg/addons/magnetoforce/
           cp magnetoforce/params/default.params pkg/addons/magnetoforce/
           cp magnetoforce/params/hero_cylinder.lut pkg/addons/magnetoforce/
