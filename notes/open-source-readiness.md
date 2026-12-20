@@ -97,10 +97,10 @@ Ranked by how much they block a stranger from using it in their own game.
 
 | File | What |
 |---|---|
-| `docs/device-runbook.md` | `bobs-mac-mini`, tailnet IP `100.126.167.106`, `/Users/bob/...` paths, Apple Team ID `K5S394CGBZ`, references to `~/Desktop/operations/fleet/ios-devices.md`, `ssh -t bobs-mac-mini` commands |
-| `docs/performance.md` §2a | `bobs-mac-mini`, Tailscale, abbreviated UDID prefixes |
-| `notes/roadmap.md` | `bobs-mac-mini`, Tailscale, a `sudo xcode-select` command for the mini |
-| `magnetoforce/SConstruct` | two `bobs-mac-mini` comments |
+| `docs/device-runbook.md` | local build hostnames, tailnet IP, home user paths, Apple Team ID, local fleet doc references, SSH commands |
+| `docs/performance.md` §2a | local build hostname, Tailscale notes, abbreviated UDID prefixes |
+| `notes/roadmap.md` | local build hostname, Tailscale notes, `xcode-select` setup command |
+| `magnetoforce/SConstruct` | two local build host comments |
 | `scripts/check-secrets.sh` | `operations/fleet/ios-devices.md` reference |
 
 None is a secret, but all of it is somebody's home network and should be replaced with
