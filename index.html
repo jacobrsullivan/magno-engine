@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MagnetoForce (magno-engine) — C++17 & WebAssembly Electromagnetic Physics GDExtension</title>
+  <meta name="description" content="Pure C++17 & Emscripten wasm32 electromagnetic dipole, bicubic LUT, and eddy-current physics engine for Godot 4 + Jolt Physics.">
+  <meta property="og:title" content="MagnetoForce (magno-engine) — C++17 & WebAssembly Electromagnetic Physics GDExtension">
+  <meta property="og:description" content="Pure C++17 & Emscripten wasm32 electromagnetic dipole, bicubic LUT, and eddy-current physics engine for Godot 4 + Jolt Physics.">
+  <meta property="og:image" content="images/live_onboarding.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <!-- Google Analytics 4 (MagnetoCore Ecosystem: G-7D6C54T8HG) with Cross-Domain Linker -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-7D6C54T8HG"></script>
+  <script>
+    window.MAGNETO_GA_MEASUREMENT_ID = 'G-7D6C54T8HG';
+    window.MAGNETO_SITE_SURFACE = 'github_pages_engine';
+    window.dataLayer = window.dataLayer || [];
+    function gtag() { window.dataLayer.push(arguments); }
+    window.gtag = gtag;
+    gtag('js', new Date());
+    gtag('config', 'G-7D6C54T8HG', {
+      send_page_view: true,
+      app_name: 'MagnetoCore Ecosystem',
+      site_surface: 'github_pages_engine',
+      linker: {
+        domains: ['jacobrsullivan.github.io', 'magnetocore.vercel.app'],
+        accept_incoming: true
+      }
+    });
+    gtag('event', 'pages_showcase_view', {
+      site_surface: 'github_pages_engine'
+    });
+    document.addEventListener('DOMContentLoaded', function () {
+      document.querySelectorAll('[data-track]').forEach(function (el) {
+        el.addEventListener('click', function () {
+          var ev = el.getAttribute('data-track');
+          var label = el.getAttribute('data-label') || '';
+          gtag('event', ev, {
+            site_surface: 'github_pages_engine',
+            level_title: label
+          });
+        });
+      });
+    });
+  </script>
+  <style>
+:root {
+  --bg-primary: #070b12;
+  --bg-secondary: #0d1522;
+  --bg-card: #121d2f;
+  --bg-card-hover: #182740;
+  --text-primary: #eef7ff;
+  --text-secondary: #9ec0dd;
+  --text-muted: #6786a6;
+  --accent-cyan: #22d3ee;
+  --accent-emerald: #34f5b2;
+  --accent-amber: #fbbf24;
+  --accent-violet: #c084fc;
+  --accent-rose: #fb7185;
+  --border-subtle: rgba(130, 185, 235, 0.16);
+  --border-glow: rgba(34, 211, 238, 0.48);
+  --font-mono: 'Space Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--font-sans);
+  background: radial-gradient(circle at 50% 0%, #102038 0%, var(--bg-primary) 55%);
+  color: var(--text-primary);
+  line-height: 1.65;
+  overflow-x: hidden;
+}
+a { color: var(--accent-cyan); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.nav {
+  position: sticky; top: 0; z-index: 40;
+  backdrop-filter: blur(14px);
+  background: rgba(7, 11, 18, 0.86);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.nav-inner {
+  max-width: 1180px; margin: 0 auto; padding: 14px 24px;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+}
+.brand {
+  font-family: var(--font-mono); font-weight: 700; font-size: 15px;
+  color: var(--text-primary); letter-spacing: 0.03em; display: flex; align-items: center; gap: 10px;
+}
+.brand-dot {
+  width: 10px; height: 10px; border-radius: 999px;
+  background: linear-gradient(135deg, var(--accent-cyan), var(--accent-emerald));
+  box-shadow: 0 0 12px var(--accent-cyan);
+}
+.nav-links { display: flex; align-items: center; gap: 20px; font-size: 14px; flex-wrap: wrap; }
+.nav-links a { color: var(--text-secondary); font-weight: 500; }
+.nav-links a:hover { color: #fff; text-decoration: none; }
+.btn-play {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 9px 18px; border-radius: 999px;
+  background: linear-gradient(90deg, #15d4ff 0%, #32f5a9 100%);
+  color: #041019 !important; font-weight: 700; font-size: 14px;
+  box-shadow: 0 0 24px rgba(34, 211, 238, 0.34);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.btn-play:hover { transform: translateY(-1px); box-shadow: 0 0 32px rgba(52, 245, 178, 0.55); text-decoration: none; }
+.btn-outline {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 11px 20px; border-radius: 10px;
+  border: 1px solid var(--border-glow);
+  background: rgba(18, 29, 47, 0.78);
+  color: var(--text-primary) !important; font-weight: 600; font-size: 14.5px;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.btn-outline:hover { background: var(--bg-card-hover); border-color: var(--accent-emerald); text-decoration: none; }
+.container { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+.hero { padding: 64px 0 48px; display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 40px; align-items: center; }
+@media (max-width: 920px) { .hero { grid-template-columns: 1fr; padding: 42px 0 32px; } }
+.badge {
+  display: inline-block; font-family: var(--font-mono); font-size: 11.5px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.12em;
+  color: var(--accent-emerald); background: rgba(52, 245, 178, 0.11);
+  border: 1px solid rgba(52, 245, 178, 0.38); border-radius: 999px;
+  padding: 5px 13px; margin-bottom: 16px;
+}
+.hero h1 {
+  font-size: clamp(32px, 4.4vw, 50px); line-height: 1.12; letter-spacing: -0.02em;
+  margin-bottom: 16px; color: #f7fcff;
+}
+.hero p.lead { font-size: 17.5px; color: var(--text-secondary); margin-bottom: 26px; max-width: 580px; }
+.cta-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-bottom: 26px; }
+.btn-play-lg { padding: 13px 26px; font-size: 16px; border-radius: 12px; }
+.stat-strip {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+  gap: 14px; margin: 18px 0 52px;
+}
+.stat-card {
+  background: rgba(18, 29, 47, 0.85); border: 1px solid var(--border-subtle);
+  border-radius: 12px; padding: 16px 18px;
+}
+.stat-val { font-family: var(--font-mono); font-size: 22px; font-weight: 700; color: var(--accent-cyan); }
+.stat-lbl { font-size: 12.5px; color: var(--text-secondary); margin-top: 3px; }
+.hero-shot {
+  border-radius: 16px; overflow: hidden;
+  border: 1.5px solid var(--border-glow);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65), 0 0 40px rgba(34, 211, 238, 0.16);
+  background: #05080e;
+}
+.hero-shot img { display: block; width: 100%; height: auto; }
+.section { padding: 44px 0; border-top: 1px solid var(--border-subtle); }
+.section-head { margin-bottom: 26px; }
+.section-kicker {
+  font-family: var(--font-mono); font-size: 12px; text-transform: uppercase;
+  letter-spacing: 0.12em; color: var(--accent-cyan); margin-bottom: 6px;
+}
+.section-head h2 { font-size: 28px; color: #f4fbff; margin-bottom: 8px; }
+.section-head p { color: var(--text-secondary); max-width: 720px; font-size: 15.5px; }
+.grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 20px; }
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 22px; }
+@media (max-width: 540px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+.card {
+  background: var(--bg-card); border: 1px solid var(--border-subtle);
+  border-radius: 14px; padding: 22px; transition: border-color 0.16s ease, transform 0.16s ease;
+}
+.card:hover { border-color: var(--border-glow); transform: translateY(-2px); }
+.card h3 { font-size: 18px; margin-bottom: 8px; color: #f4fbff; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.card p { font-size: 14.5px; color: var(--text-secondary); }
+.tag {
+  font-family: var(--font-mono); font-size: 11px; padding: 3px 9px; border-radius: 999px;
+  background: rgba(34, 211, 238, 0.13); color: var(--accent-cyan); border: 1px solid rgba(34, 211, 238, 0.35);
+}
+.tag-pass {
+  background: rgba(52, 245, 178, 0.13); color: var(--accent-emerald); border-color: rgba(52, 245, 178, 0.4);
+}
+.level-card { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+.level-card img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-bottom: 1px solid var(--border-subtle); }
+.level-body { padding: 18px 20px 20px; flex: 1; display: flex; flex-direction: column; gap: 8px; }
+.keycap {
+  display: inline-block; font-family: var(--font-mono); font-size: 12px; font-weight: 700;
+  padding: 3px 8px; border-radius: 6px; background: #09121e;
+  border: 1px solid rgba(52, 245, 178, 0.45); color: var(--accent-emerald);
+}
+pre.code {
+  font-family: var(--font-mono); font-size: 13px; line-height: 1.55;
+  background: #060a11; border: 1px solid var(--border-subtle);
+  border-radius: 10px; padding: 16px 18px; overflow-x: auto; color: #cce7ff;
+}
+footer {
+  margin-top: 48px; padding: 32px 0 44px; border-top: 1px solid var(--border-subtle);
+  color: var(--text-muted); font-size: 13.5px;
+}
+.footer-inner { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+  <header class="nav">
+    <div class="nav-inner">
+      <a class="brand" href="#">
+        <span class="brand-dot"></span>
+        <span>MAGNETOFORCE // C++17 &amp; WASM32 ENGINE</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#architecture">Architecture</a>
+        <a href="#benchmarks">Benchmarks</a>
+        <a href="#subsystems">Subsystems</a>
+        <a href="https://jacobrsullivan.github.io/magnetocore-game/" data-track="github_repo_click" data-label="magnetocore-game-pages">MagnetoCore Game</a>
+        <a href="https://github.com/jacobrsullivan/magno-engine" data-track="github_repo_click" data-label="magno-engine-repo">GitHub</a>
+        <a class="btn-play" href="https://magnetocore.vercel.app" data-track="play_live_cta_click" data-label="engine_nav_play_live">&#9654; Live Wasm Demo</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div>
+        <div class="badge">Pure C++17 Core &bull; Godot 4 GDExtension &bull; Native + Wasm32</div>
+        <h1>Real-Time Electromagnetic Field, LUT &amp; Lorentz Eddy Physics for Godot 4.</h1>
+        <p class="lead">
+          <strong>MagnetoForce</strong> (<code>magno-engine</code>) separates a zero-dependency C++17 struct-of-arrays electromagnetic solver (<code>MagnetoStep()</code>) from a thin Godot 4 + Jolt Physics host wrapper &mdash; shipping native macOS, Linux, iOS, and multi-threaded Emscripten <code>wasm32</code> binaries.
+        </p>
+        <div class="cta-row">
+          <a class="btn-play btn-play-lg" href="https://magnetocore.vercel.app" data-track="play_live_cta_click" data-label="engine_hero_play_live">&#9654; Try Live WebAssembly Demo</a>
+          <a class="btn-outline" href="https://github.com/jacobrsullivan/magno-engine" data-track="github_repo_click" data-label="engine_hero_repo">Engine Source (GitHub)</a>
+          <a class="btn-outline" href="https://jacobrsullivan.github.io/magnetocore-game/" data-track="github_repo_click" data-label="engine_hero_game_showcase">MagnetoCore Showcase &rarr;</a>
+        </div>
+      </div>
+      <div class="hero-shot">
+        <a href="https://magnetocore.vercel.app" data-track="play_live_cta_click" data-label="engine_hero_screenshot">
+          <img src="images/live_onboarding.png" alt="MagnetoForce C++17 compiled to wasm32 running MagnetoCore in WebGL2">
+        </a>
+      </div>
+    </section>
+
+    <div class="stat-strip">
+      <div class="stat-card">
+        <div class="stat-val">800,457</div>
+        <div class="stat-lbl">Headless C++17 analytic, LUT, clamp &amp; soak assertions (`make test`)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val">53 &micro;s p95</div>
+        <div class="stat-lbl">Desktop MagnetoForce solver step (40 active/latched bodies)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val">2.92 / 6.0 ms</div>
+        <div class="stat-lbl">iPhone A16 release p95 at 64 bodies across 20-min thermal soak</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val">1.2 MB Wasm</div>
+        <div class="stat-lbl">Emscripten 4.0.20 `wasm32` dynamic GDExtension with pthread support</div>
+      </div>
+    </div>
+
+    <section id="architecture" class="section">
+      <div class="section-head">
+        <div class="section-kicker">Strict Engine / Game Boundary</div>
+        <h2>Two-Layer Architecture</h2>
+        <p>The physics core knows nothing about Godot scene trees, nodes, or rendering &mdash; making every force law, clamp invariant, and state transition deterministic and offline-verifiable against Magpylib.</p>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3><span>1. Pure C++17 Solver (`magnetoforce/src/`)</span> <span class="tag">Zero Godot Types</span></h3>
+          <p style="margin-bottom:12px;">Evaluates central-difference field gradients over flat struct-of-arrays buffers in <code>MagnetoStep()</code>: analytic dipole + bicubic hero-cylinder LUT blending, 5 material response laws, emitter budget culling, radius-floor singularity guards, and latch/break dwell state machines.</p>
+          <pre class="code">cd magnetoforce
+make clean &amp;&amp; make test
+# test_analytic (89) + test_lut (800,327)
+# + test_clamp_regression (21) + test_soak (20) -> PASS</pre>
+        </div>
+        <div class="card">
+          <h3><span>2. Godot 4 + Jolt Wrapper (`gdextension/`)</span> <span class="tag">MagnetoField + MagnetoBody</span></h3>
+          <p style="margin-bottom:12px;">Exposes clean Inspector nodes (<code>MagnetoField</code> &amp; <code>MagnetoBody</code>) and signals (<code>body_latched</code>, <code>body_broken</code>, <code>emitter_budget_culled</code>). Executes server-direct force/torque application, visible compound-shape absorption on the Core, and CoM trim assist.</p>
+          <pre class="code"># Build native + WebAssembly GDExtension binaries
+scons platform=macos target=template_release
+scons platform=web target=template_release threads=yes</pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="subsystems" class="section">
+      <div class="section-head">
+        <div class="section-kicker">Capabilities</div>
+        <h2>Six Verified Physics Subsystems</h2>
+        <p>Designed for tactile 60&ndash;120 Hz gameplay without hidden arcade scripting or fake scripted magnet snaps.</p>
+      </div>
+      <div class="grid-3">
+        <div class="card">
+          <h3><span>Analytic + Bicubic LUT Field</span> <span class="tag">Magpylib Twin</span></h3>
+          <p>Blends near-field finite-cylinder bicubic lookup tables (<code>hero_cylinder.lut</code>) smoothly into far-field dipole decay, verified against offline Python Magpylib reference bakes.</p>
+        </div>
+        <div class="card">
+          <h3><span>5 Electromagnetic Materials</span> <span class="tag">Full Spectrum</span></h3>
+          <p>Soft Ferromagnetic, Hard-Dipole permanent magnets, Easy-Axis Anisotropic structural steel, Conductive Copper Lorentz eddy drag, and Diamagnetic Bismuth repulsion.</p>
+        </div>
+        <div class="card">
+          <h3><span>Compound Jolt Latching</span> <span class="tag">Real Inertia</span></h3>
+          <p>Latched modules remain visible and transfer their collision shapes onto the Core's compound Jolt body, genuinely altering mass, center of mass, and rotational inertia.</p>
+        </div>
+        <div class="card">
+          <h3><span>AC Modulation &amp; Pulse Surge</span> <span class="tag">Time-Varying B</span></h3>
+          <p>Supports instantaneous polarity inversion, overdrive pulse multipliers for railgun launches, and configurable Hz alternating-current waveforms for induction rotors.</p>
+        </div>
+        <div class="card">
+          <h3><span>Multi-Emitter Budget Culling</span> <span class="tag">Bounded Cost</span></h3>
+          <p>Supports environmental standalone coils and latched secondary emitters with deterministic priority culling and signal telemetry so mobile/Web frame budgets never spike.</p>
+        </div>
+        <div class="card">
+          <h3><span>Refusal Over Silent Fallback</span> <span class="tag">Safety</span></h3>
+          <p>Malformed <code>.params</code> sheets, out-of-tolerance LUT headers, or clamp invariant violations fail loudly at load/CI time rather than silently degrading physics fidelity.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="benchmarks" class="section">
+      <div class="section-head">
+        <div class="section-kicker">Reference Game Built on MagnetoForce</div>
+        <h2>See MagnetoForce in Action: MagnetoCore</h2>
+        <p>The flagship game <a href="https://jacobrsullivan.github.io/magnetocore-game/">MagnetoCore: Breach &amp; Salvage</a> lives in its own zero-C++ repository, consuming only the packaged <code>addons/magnetoforce/</code> binary addon.</p>
+      </div>
+      <div class="grid-2">
+        <div class="card level-card">
+          <img src="images/uat_L04.png" alt="Copper Eddy Shaft and Cryo Hoist in MagnetoCore">
+          <div class="level-body">
+            <h3><span>Lorentz Eddy Braking &amp; 3D Hoists</span> <span class="tag">Level 04</span></h3>
+            <p>Vertical copper eddy-current drop shafts (<code>|B|&sup2; |v_&perp;|</code>) and inclined overhead magnetic hoists running at 60 FPS in WebGL2 + Jolt Physics.</p>
+          </div>
+        </div>
+        <div class="card level-card">
+          <img src="images/uat_L05.png" alt="Master Crucible multi-room arena in MagnetoCore">
+          <div class="level-body">
+            <h3><span>Multi-Room Compound Physics Arena</span> <span class="tag">Level 05</span></h3>
+            <p>Simultaneous compound armor clumping, 3&times; polarity railgun projectiles, proximity flux sensors, and 6 Hz AC induction turbines.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div>Apache-2.0 &bull; MagnetoForce Engine (<code>jacobrsullivan/magno-engine</code>) by Jacob Sullivan</div>
+      <div>
+        <a href="https://magnetocore.vercel.app" data-track="play_live_cta_click" data-label="engine_footer_play_live">Play Live Wasm Demo</a> &bull;
+        <a href="https://jacobrsullivan.github.io/magnetocore-game/">MagnetoCore Showcase</a> &bull;
+        <a href="https://github.com/jacobrsullivan/magno-engine">GitHub</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
