@@ -1,5 +1,7 @@
 # magno-engine
 
+> **Live Playable Demo (WebAssembly + WebGL2):** [https://magnetocore.vercel.app](https://magnetocore.vercel.app)
+
 Physics runtime for **MagnetoCore** — a mobile game whose avatar is a spherical core
 with a player-driven electromagnetic field and latchable modules.
 
